@@ -1,0 +1,58 @@
+FEATURE IMPLEMENTATION REPORT
+
+1. Files created
+- public/js/translations/en.js
+- public/js/translations/om.js
+- public/js/translations/am.js
+- public/js/language.js
+- public/js/theme.js
+- public/docs/translation-coverage.txt
+
+2. Files modified
+- server.js
+- public/index.html
+- public/styles.css
+- public/app.js
+
+3. Translation architecture
+Central dictionaries use consistent keys such as nav.*, search.*, auth.*, theme.*, browse.*, and detail.*.
+HULI18n handles persistence, document language, key lookup and coverage reporting.
+
+4. Languages
+English is the default. Afaan Oromo and Amharic are available from the header.
+
+5. Theme implementation
+Light, dark and system modes are implemented. Preference uses localStorage and the root theme attribute. A preload script prevents most theme flashing.
+
+6. Authentication
+Server-side PBKDF/scrypt password storage, registration, login, session expiration, logout invalidation, account preferences and administrator authorization are implemented.
+
+7. Security
+Passwords are salted and hashed with scrypt. Legacy SHA-256 hashes are upgraded after successful login. Sessions expire after eight hours. Protected administrator routes check the server-side role and session.
+
+8. Tests performed
+Run:
+- node --check server.js
+- node --check public/app.js
+- Login API
+- Logout API
+- Protected-route denial
+- Registration API
+- Preference API
+
+Actual API results:
+- Administrator login: passed
+- Server session after login: passed
+- Account preference update: passed
+- Server-side logout: passed
+- Session lookup after logout: 401
+- Resource modification after logout: 403
+- Student registration: 201
+- Ordinary-user protected resource creation: 403
+- Browser language switch: English, Afaan Oromo and Amharic switched successfully
+- Translation coverage: 130 English, 130 Afaan Oromo and 130 Amharic keys; zero missing keys
+- Browser theme switch: dark, light and system preferences apply to the root theme
+- Server and frontend JavaScript syntax: passed
+
+9. Known limitations
+This remains an academic demonstration system, not an institutionally verified deployment.
