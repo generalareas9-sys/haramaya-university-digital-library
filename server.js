@@ -107,7 +107,7 @@ app.get("/api/collections", (req, res) => {
 });
 
 app.get("/api/resources", (req, res) => {
-  const { q = "", subject = "", type = "", year = "", sort = "newest", page = "1", limit = "6" } = req.query;
+  const { q = "", subject = "", type = "", year = "", collection = "", sort = "newest", page = "1", limit = "6" } = req.query;
   const clauses = [];
   const params = [];
   if (q) {
@@ -118,6 +118,7 @@ app.get("/api/resources", (req, res) => {
   if (subject) { clauses.push("subject = ?"); params.push(subject); }
   if (type) { clauses.push("type = ?"); params.push(type); }
   if (year) { clauses.push("year = ?"); params.push(Number(year)); }
+  if (collection) { clauses.push("collection_id = ?"); params.push(Number(collection)); }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const order = sort === "oldest" ? "year ASC" : sort === "title" ? "title ASC" : "year DESC, title ASC";
   const pageNumber = Math.max(1, Number(page));
