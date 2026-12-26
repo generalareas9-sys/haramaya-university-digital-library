@@ -33,8 +33,10 @@ The only npm runtime dependency is Express. The frontend does not use a framewor
 - Resource metadata and related-resource discovery
 - SQLite-backed resource and collection records
 - Parent-child collection hierarchy with descendant browsing and preserved resource assignments
-- User registration, login, account menu and server-side logout
-- Role-protected administrator resource create, edit and delete operations
+- Separate discovery-focused guest, personalized member, and administrator home experiences
+- Student registration, administrator-provisioned lecturer/researcher accounts, login, profile and server-side logout
+- Private, persistent bookmarks and recently viewed resources for each signed-in account
+- Administrator resource, collection, and account management with server-enforced role checks
 - Persistent skip navigation, accessible labels, keyboard focus treatment and mobile navigation
 
 ## Information Architecture
@@ -64,17 +66,21 @@ Resource metadata includes title, author, abstract, year, subject, department, d
 Browser (HTML / CSS / JavaScript)
   ├─ Localized UI dictionaries (en / om / am)
   ├─ Search, filters and page navigation
+  ├─ Personal bookmarks and recent views (authenticated)
   └─ JSON requests
         ↓
 Express server (server.js)
   ├─ Public resources and collections API
   ├─ Authentication and session checks
-  └─ Administrator-only resource changes
+  ├─ User-owned account-library endpoints
+  └─ Administrator-only resource, collection and account management
         ↓
 SQLite (digital-library.sqlite)
   ├─ users
   ├─ resources
-  └─ collections (self-referencing parent_id hierarchy)
+  ├─ collections (self-referencing parent_id hierarchy)
+  ├─ bookmarks (user_id, resource_id)
+  └─ recent_views (user_id, resource_id, viewed_at)
 ```
 
 ### API overview
@@ -91,7 +97,15 @@ SQLite (digital-library.sqlite)
 | `GET /api/auth/me` | Read the current authenticated session |
 | `POST /api/auth/logout` | Invalidate the current server session |
 | `PUT /api/account/preferences` | Save an authenticated user's language preference |
+| `GET /api/account/library` | Read only the current user's bookmarks and recent views |
+| `PUT /api/account/bookmarks/:resourceId` | Save a resource to the current user's library |
+| `DELETE /api/account/bookmarks/:resourceId` | Remove the current user's bookmark |
+| `POST /api/account/recent/:resourceId` | Record a resource opened by the current user |
 | `GET /api/admin/users` | List accounts for an administrator |
+| `POST /api/admin/users` | Create a student, staff, or researcher account (never an administrator) |
+| `POST /api/admin/collections` | Create a collection |
+| `PUT /api/admin/collections/:id` | Rename, describe, or re-parent a collection |
+| `DELETE /api/admin/collections/:id` | Delete an empty collection with no children or resources |
 | `POST /api/resources` | Create a resource (administrator only) |
 | `PUT /api/resources/:id` | Edit a resource (administrator only) |
 | `DELETE /api/resources/:id` | Delete a resource (administrator only) |
@@ -136,5 +150,7 @@ npm run dev
 ## Demo and Security Notes
 
 Existing local database copies may contain demonstration accounts; rotate or remove them before public deployment. Sessions are held in server memory and expire; restarting the server invalidates existing sessions. There is no production deployment hardening, email verification, password reset, rate limiting, file upload, or real document download integration. Configure administrator credentials through environment variables rather than source code.
+
+Administrators can provision student, lecturer/staff, and researcher accounts; public registration creates student accounts. Personal bookmarks and recently viewed items are stored in SQLite and are returned only to their authenticated owner. Recently added resources use the persisted resource creation timestamp; this is separate from publication year.
 
 Do not use real personal data or production credentials with this academic prototype.
