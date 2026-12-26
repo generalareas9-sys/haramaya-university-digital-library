@@ -342,45 +342,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .preference-menu button { width:100%; border:0; background:none; color:var(--blue-900); text-align:left; padding:10px; border-radius:7px; }
 .preference-menu button:hover { background:#edf3fd; }
 
-:root[data-theme="dark"] {
-  --blue-900:#08172f; --blue-700:#2f73b9; --blue-600:#5b96df;
-  --gold:#ffc400; --white:#101c30; --gray:#17243a; --text:#edf3fb;
-  --border:#2a3a54; --muted:#abb8ca; --shadow:0 10px 30px rgba(0,0,0,.32);
-}
-:root[data-theme="dark"] body { background:#0d1929; color:var(--text); }
-:root[data-theme="dark"] .site-header,
-:root[data-theme="dark"] .resource-card,
-:root[data-theme="dark"] .collection-card,
-:root[data-theme="dark"] .subject-card,
-:root[data-theme="dark"] .resource-row,
-:root[data-theme="dark"] .detail-card,
-:root[data-theme="dark"] .side-card,
-:root[data-theme="dark"] .filter-panel,
-:root[data-theme="dark"] .modal,
-:root[data-theme="dark"] .preference-button,
-:root[data-theme="dark"] .preference-menu,
-:root[data-theme="dark"] .dropdown-menu,
-:root[data-theme="dark"] .admin-nav,
-:root[data-theme="dark"] .admin-table,
-:root[data-theme="dark"] .auth-form input,
-:root[data-theme="dark"] .auth-form textarea,
-:root[data-theme="dark"] .auth-form select,
-:root[data-theme="dark"] .filter-group input,
-:root[data-theme="dark"] .filter-group select { background:#101c30; color:var(--text); }
-:root[data-theme="dark"] .main-nav { background:transparent; }
-:root[data-theme="dark"] .nav-link:hover,
-:root[data-theme="dark"] .nav-link.active,
-:root[data-theme="dark"] .dropdown-menu button:hover,
-:root[data-theme="dark"] .preference-menu button:hover,
-:root[data-theme="dark"] .admin-nav button.active { background:#17243a; }
-:root[data-theme="dark"] .search-box { background:#edf3fb; }
-:root[data-theme="dark"] .search-box input { color:#09285c; }
-:root[data-theme="dark"] .results-toolbar,
-:root[data-theme="dark"] .collection-card .icon,
-:root[data-theme="dark"] .subject-card span,
-:root[data-theme="dark"] .tag { background:#17243a; }
-:root[data-theme="dark"] .about-banner { background:linear-gradient(110deg,#08172f,#154d8e); }
-
 @media (max-width:900px) {
   .header-actions { gap:5px; }
   .preference-button { height:38px; min-width:38px; }
@@ -389,5 +350,4 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .header-actions .icon-button { display:none; }
   #language-button { max-width:48px; overflow:hidden; }
   .language-menu { right:-42px; }
-  .theme-menu { right:0; }
 }
