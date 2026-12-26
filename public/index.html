@@ -50,7 +50,18 @@
             <button role="menuitem" data-language="am">አማርኛ</button>
           </div>
         </div>
-        <button class="login-button" id="login-button">Sign in</button>
+        <button class="login-button" id="login-button" data-i18n="auth.login">Sign in</button>
+        <button class="register-button" id="register-button" data-i18n="auth.register">Create account</button>
+        <div class="account-menu-wrap" id="account-menu-wrap" hidden>
+          <button class="login-button account-button" id="account-button" aria-expanded="false" aria-haspopup="true"></button>
+          <div class="preference-menu account-menu" id="account-menu" role="menu">
+            <p class="account-menu-identity"><strong id="account-menu-name"></strong><span id="account-menu-email"></span></p>
+            <button role="menuitem" data-account-route="/library" data-i18n="library.title">My Library</button>
+            <button role="menuitem" data-account-route="/profile" data-i18n="account.profile">Profile &amp; settings</button>
+            <button role="menuitem" id="account-dashboard" data-route="/admin" data-i18n="nav.dashboard" hidden>Dashboard</button>
+            <button role="menuitem" id="account-logout" data-i18n="auth.logout">Logout</button>
+          </div>
+        </div>
       </div>
       <button class="back-to-top" id="back-to-top" aria-label="Back to top" data-i18n-aria="status.backTop">↑</button>
       <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
