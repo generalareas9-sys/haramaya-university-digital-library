@@ -123,10 +123,14 @@ async function renderBrowse() {
   const subject = params.get("subject") || "";
   const type = params.get("type") || "";
   const year = params.get("year") || "";
+  const collection = params.get("collection") || "";
   const sort = params.get("sort") || "newest";
   const page = params.get("page") || "1";
-  const query = new URLSearchParams({ q, subject, type, year, sort, page, limit: "6" });
-  const result = await api(`/api/resources?${query}`);
+  const query = new URLSearchParams({ q, subject, type, year, collection, sort, page, limit: "6" });
+  const [result, collections] = await Promise.all([
+    api(`/api/resources?${query}`),
+    api("/api/collections")
+  ]);
   const currentQuery = new URLSearchParams(location.search);
   main.innerHTML = `
     ${pageBanner("Browse Resources", "Search and filter the university's academic materials.")}
@@ -145,6 +149,10 @@ async function renderBrowse() {
             </select></div>
             <div class="filter-group"><label for="year">Publication year</label><select id="year" name="year">
               ${["","2024","2023","2022","2021","2020"].map(v => `<option ${year===v?"selected":""}>${v||"All years"}</option>`).join("")}
+            </select></div>
+            <div class="filter-group"><label for="collection">Collection</label><select id="collection" name="collection">
+              <option value="">All collections</option>
+              ${collections.map(item => `<option value="${item.id}" ${collection===String(item.id)?"selected":""}>${escapeHtml(item.name)}</option>`).join("")}
             </select></div>
             <div class="filter-actions"><button class="primary-button" type="submit">Apply</button><button class="secondary-button" type="button" id="reset-filter">Reset</button></div>
           </form>
@@ -253,7 +261,7 @@ function renderDoc(section) {
     about:`<h2>About this project</h2><p>The Haramaya University Digital Library is a demonstration platform designed to make academic information easier to organize, discover, access, and maintain.</p><h2>Mission</h2><p>Provide a clear, usable, and well-structured gateway to university-related academic resources.</p><h2>Vision</h2><p>A sustainable digital information environment that supports learning, research, and knowledge sharing.</p><h2>Objectives</h2><ul><li>Improve resource discovery</li><li>Apply consistent metadata and classifications</li><li>Support search and filtering</li><li>Provide accessible navigation</li></ul><p><strong>Note:</strong> Demo records are clearly separated from verified institutional publications.</p>`,
     ia:`<h2>Information Architecture Strategy</h2><h3>Organization schemes</h3><p>The system uses hierarchical collections, subject-based browsing, chronological sorting, alphabetical titles, and task-based shortcuts.</p><h3>Navigation</h3><p>Persistent header navigation, breadcrumbs, clear collections, and contextual search support orientation.</p><h3>Metadata</h3><p>Each record includes title, author, abstract, publication year, subject, department, type, language, keywords, collection, identifier, and access level.</p><h3>Maintenance</h3><p>An administrator can manage resources; the relational database preserves collections and resource relationships.</p><h3>Accessibility</h3><p>The interface uses keyboard-operable controls, semantic structure, visible focus, labels, contrast, and responsive layouts.</p>`,
     docs:`<h2>Academic deliverables</h2><p>This project includes the functional website and the following documentation evidence:</p><ul><li>14-requirement traceability checklist</li><li>Problem–solution table</li><li>User groups and personas</li><li>User tasks</li><li>Classification hierarchy</li><li>Organization scheme analysis</li><li>Navigation and sitemap</li><li>Three wireframes</li><li>User-testing plan</li><li>Evaluation report template</li></ul><p><a href="/docs/project-plan.txt" download>Download project plan</a></p>`,
-    testing:`<h2>User Evaluation Plan</h2><p><strong>Planned participation:</strong> Select at least five people across three groups. Actual dates and results must be recorded only after testing.</p><h3>Representative tasks</h3><ol><li>Find an Agriculture publication.</li><li>Browse Theses and Dissertations.</li><li>Find a resource by author.</li><li>Filter results by publication year.</li><li>Open a record and identify its metadata.</li><li>Use the collection navigation.</li></ol><h3>Record template</h3><table><thead><tr><th>Tester</th><th>Group</th><th>Task</th><th>Completed</th><th>Difficulty / Feedback</th></tr></thead><tbody><tr><td>Tester 01</td><td>Student</td><td>Find 2024 publication</td><td>Pending</td><td>Record after testing</td></tr></tbody></table>`
+    testing:`<h2>User Evaluation Plan</h2><p><strong>Planned participation:</strong> Select at least five people across three groups. Actual dates and results must be recorded only after testing.</p><h3>Representative tasks</h3><ol><li>Find an Agriculture publication.</li><li>Browse Theses and Dissertations.</li><li>Find a resource by author.</li><li>Filter results by publication year.</li><li>Open a record and identify its metadata.</li><li>Use the collection navigation.</li></ol><h3>Record template</h3><table><thead><tr><th>Tester</th><th>Group</th><th>Task</th><th>Completed</th><th>Difficulty / Feedback</th></tr></thead><tbody><tr><td>PLANNED-01</td><td>Student</td><td>Find 2024 publication</td><td>Pending real test</td><td>Record after testing</td></tr></tbody></table><p><a href="/docs/testing-tasks.txt" download>Download testing tasks</a><br><a href="/docs/testing-record.csv" download>Download testing record template</a><br><a href="/docs/requirements-traceability.csv" download>Download requirements traceability matrix</a></p>`
   };
   content.innerHTML = docs[section] || docs.about;
 }
@@ -387,23 +395,12 @@ function bindPageEvents() {
   });
   document.querySelectorAll("[data-collection]").forEach(button=>{
     const id=button.dataset.collection;
-    navigateCollection(id);
+    button.onclick=()=>navigate(`/browse?collection=${encodeURIComponent(id)}&page=1`);
   });
   document.querySelectorAll("[data-doc]").forEach(button=>button.onclick=()=>renderDoc(button.dataset.doc));
   document.querySelectorAll("[data-help]").forEach(button=>button.onclick=()=>renderHelpContent(button.dataset.help));
   document.querySelectorAll("[data-query]").forEach(button=>button.onclick=()=>{
     navigate(`/browse?${button.dataset.query}`);
-  });
-}
-
-async function navigateCollection(id) {
-  document.querySelectorAll("[data-collection]").forEach(button=>{
-    if (button.dataset.collection===id) button.onclick=async()=>{
-      const collections=await api("/api/collections");
-      const collection=collections.find(item=>item.id===Number(id));
-      navigate(`/browse`);
-      setTimeout(()=>alert(`${collection.name}: ${collection.resource_count} demonstration resources are available through Browse Resources.`),100);
-    };
   });
 }
 
