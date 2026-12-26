@@ -1,0 +1,55 @@
+COMPLETE MULTILINGUAL TRANSLATION REPORT
+
+Language coverage table
+Language | Required coverage | Browser dictionary coverage | Missing keys
+English | 100% | 300/300 | None
+Afaan Oromo | 100% | 300/300 | None
+Amharic | 100% | 300/300 | None
+
+Pages inspected
+- Homepage
+- Main header and navigation dropdown
+- Browse/search page
+- Search filters
+- Search results
+- Resource detail page
+- Communities and collections
+- About and Help
+- Authentication login and registration dialogs
+- Administrator dashboard
+- Administrator resource forms
+- Footer
+- Mobile navigation controls
+
+Dynamic elements
+- Resource types
+- Subjects
+- Departments
+- Languages
+- Collection names
+- Access states
+- Result sorting labels
+- Search result counts
+- Empty states
+- Validation/API errors
+- Success notifications
+- Administrator action labels
+- Related resources
+
+Architecture
+- Central dictionaries: public/js/translations/en.js, om.js, am.js
+- Language controller: public/js/language.js
+- Persistent preference: localStorage hul-language
+- Runtime coverage function: HULI18n.coverage()
+- Dynamic metadata translation: translateValue() and translateMetadata()
+
+Verified
+- English, Afaan Oromo and Amharic dictionaries contain the same 300 required keys.
+- Language switching updates header, navigation, browse labels, filters, resource metadata labels, footer and page content.
+- Academic titles and author names remain unchanged as source metadata.
+- Language preference persists through localStorage and refresh.
+- The theme switch has been removed.
+- The light appearance remains the default.
+
+Known limitation
+- Verified academic titles and author names remain in their source language because verified translations were not supplied.
