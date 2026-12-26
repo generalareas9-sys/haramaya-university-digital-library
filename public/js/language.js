@@ -11,7 +11,9 @@
   }
 
   window.HULI18n = {
-    language: current,
+    get language() {
+      return current;
+    },
     t(key, vars) {
       const dictionaries = window.HUL_TRANSLATIONS || {};
       const selected = dictionaries[current] || {};
