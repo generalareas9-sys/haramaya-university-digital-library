@@ -1,14 +1,29 @@
 MULTILINGUAL COVERAGE REPORT
 
-English, Afaan Oromo and Amharic dictionaries are loaded through centralized translation modules.
+Dictionary audit date: 2026-12-26
+Languages: English (en), Afaan Oromo (om), Amharic (am)
 
-Use browser console:
-  HULI18n.coverage()
+Automated dictionary coverage
+Language | Unique required keys | Non-empty translations | Missing / empty | Coverage
+English | 299 | 299 | 0 | 100% of dictionary keys
+Afaan Oromo | 299 | 299 | 0 | 100% of dictionary keys
+Amharic | 299 | 299 | 0 | 100% of dictionary keys
 
-Coverage status:
-- English: baseline dictionary.
-- Afaan Oromo: complete for all baseline keys in the translation module.
-- Amharic: complete for all baseline keys in the translation module.
-- Missing translations: no missing keys detected in browser verification.
+The Node test suite checks identical key sets, duplicate declarations, non-empty values, and literal translation references in public/app.js and public/index.html. Runtime HULI18n.coverage() reports missing keys by language. The test does not prove that every possible dynamic or hardcoded text node has been localized.
 
-The centralized fallback is English, but missing keys are also reported through HULI18n.coverage().
+Browser verification performed on an isolated local database
+- Home page language switching and language-selector indicator: English, Afaan Oromo, and Amharic.
+- Refresh and route navigation retain the selected language.
+- Browse Resources, About, Help, and Resource Details rendered in each of the three languages.
+- Administrator dashboard and profile button rendered in all three languages.
+- Authenticated language preference persisted across refresh.
+- Logout cleared authentication state and preserved the selected language.
+- Resource titles, author names, abstracts, identifiers, and source metadata stayed in their original content language.
+
+Known localization limits
+- Dictionary key completeness is not a guarantee of native-speaker quality. A fluent Afaan Oromo and Amharic reviewer should proofread terminology and grammar before academic submission.
+- The application has not had a native-speaker or assistive-technology audit.
+- The automated test validates literal t("key") calls and data-i18n attributes. It cannot statically identify every untagged string assembled dynamically at runtime.
+- Academic resource data is not translated because verified translated metadata was not supplied.
+
+Do not interpret the 100% figures as proof that every screen, message, validation branch, and dynamic state has been manually reviewed.
