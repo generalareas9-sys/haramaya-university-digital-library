@@ -80,17 +80,17 @@ The existing homepage screenshot is `public/docs/screenshots/homepage.png`. No a
 
 ## 8. Multilingual support
 
-The interface uses centralized English, Afaan Oromo, and Amharic dictionaries. Each dictionary contains **302 unique, non-empty keys**, with **0 missing keys** relative to the English key set. Automated tests also verify duplicate declarations and literal translation references. The collection hierarchy and parent-assignment validation have translated labels; the resource detail label was corrected to “Publication year.”
+The interface uses centralized English, Afaan Oromo, and Amharic dictionaries. Each dictionary contains **364 unique, non-empty keys**, with **0 missing keys** relative to the English key set. Automated tests also verify duplicate declarations and literal translation references. New user-library and administrator experiences are translated; the collection hierarchy and parent-assignment validation have translated labels.
 
 Browser checks covered Home, Browse, About, Help, Resource Details, and the Administrator Dashboard in all three languages. Switching, refresh/navigation persistence, authenticated preference persistence, profile labeling, and retaining language after logout were checked. Academic metadata remains in its source language.
 
-The 302/302 measure is dictionary-key coverage, **not proof that every possible dynamic or hardcoded string has been audited**. The language proofreading report lists high-priority keys, but the complete Afaan Oromo and Amharic dictionaries still need fluent-speaker review. No native-speaker approval is claimed. See `public/docs/TRANSLATION_PROOFREADING_REPORT.md`.
+The 364/364 measure is dictionary-key coverage, **not proof that every possible dynamic or hardcoded string has been audited**. The language proofreading report lists high-priority keys, but the complete Afaan Oromo and Amharic dictionaries still need fluent-speaker review. No native-speaker approval is claimed. See `public/docs/TRANSLATION_PROOFREADING_REPORT.md`.
 
 ## 9. Functionality and actual verification results
 
 | Verification | Actual result |
 |---|---|
-| `npm test` | 4 tests passed, 0 failed (including legacy hierarchy migration/API regression test) |
+| `npm test` | 5 tests passed, 0 failed, including hierarchy migration and account-library ownership/admin authorization tests |
 | JavaScript syntax (`server.js`, `public/app.js`, `public/js/language.js`, all three dictionaries) | Passed `node --check` |
 | Legacy-database migration test on disposable SQLite database | Passed: original collection/resource IDs retained; tree, aggregate counts, parent filters, detail paths, parent-assignment denial, leaf CRUD, and restart stability checked |
 | Earlier API integration baseline | 28 checks passed before hierarchy work; the same 28-check script was not rerun in this task |
@@ -143,3 +143,17 @@ At the time of this evaluation, `.gitignore` and index-only removals for the tra
 The cleanup removes the SQLite database and `node_modules` from the published snapshot, and no tracked `.env`, private-upload, credential-directory, or key-file paths were found in the reviewed index. `.gitignore` covers those patterns. The new release commit does not erase older Git history; prior published commits may still contain artifacts or demo credentials. Review and rotate any credentials from that history before deployment. No history rewrite was performed.
 
 **Readiness assessment:** The hierarchy and user-testing preparation are implemented. Requirement 13 remains pending until five real sessions are completed, and fluent Afaan Oromo/Amharic review, current visual/accessibility checks, and GitHub history/credential cleanup remain open before final submission/deployment.
+
+## 14. Role-based homepage and account library update
+
+The homepage now has three distinct states: guest discovery, personalized signed-in member portal, and administrator management dashboard. The guest page has discovery/search/browse and register/sign-in actions. The member portal displays actual saved resources and recently viewed items, plus quick actions and recently added resources. Recently added uses a persisted `resources.created_at` timestamp; “popular collections” is ordered by the number of resources assigned under each collection. No recommendation engine or fabricated user activity is used.
+
+New SQLite tables `bookmarks` and `recent_views` use `(user_id, resource_id)` ownership keys and cascading foreign keys. `GET /api/account/library`, bookmark save/remove routes, and recent-view recording require an active session and scope writes/reads to `req.user.id`. Existing databases are migrated without replacing resource or user rows. Startup validates the stored session through `/api/auth/me`; logout continues to invalidate the server session.
+
+Administrators can manage resource records, create/edit collections, delete only empty leaf collections, list registered accounts, and provision student, staff/lecturer, or researcher accounts. Administrator creation is not exposed through that form. The collection root is protected against deletion/editing and re-parenting checks prevent cycles. All administrator endpoints require the server-side administrator role.
+
+API additions: `GET /api/account/library`; `PUT`/`DELETE /api/account/bookmarks/:resourceId`; `POST /api/account/recent/:resourceId`; `POST /api/admin/users`; and `POST`/`PUT`/`DELETE /api/admin/collections` (with `:id` on update/delete). The README contains route details.
+
+Automated verification for this update: `npm test` passed **5 tests, 0 failed**. The account integration test uses a disposable SQLite database and checks private ownership across two students, student/staff denial of administrator routes, staff login, admin-provisioned roles, bookmark idempotency/removal, view recording, recently-added ordering, collection-cycle and deletion safeguards, and logout invalidation. The three dictionaries have **364/364 non-empty keys each**. This confirms structural translation coverage, not linguistic quality.
+
+Browser verification used a separate disposable preview database. Guest discovery and sign-in/register entry points were inspected; a student saved a resource and retained it after refresh, opened a resource and saw it in recent activity after navigation, and viewed their personalized portal. An administrator dashboard rendered resource, collection, and user-management sections; admin UI successfully provisioned a lecturer account. The lecturer signed in to the member portal, and a direct `/admin` attempt returned to the member homepage without displaying management controls. Authenticated library labels were switched to Afaan Oromo and Amharic and survived refresh; the administrator interface was also checked in both languages and after refresh. A 375px viewport had no horizontal overflow and its mobile menu opened. Guest, member, and administrator screenshots were captured in chat; none were added as project files. A complete browser-console, tablet, contrast, screen-reader, and native-language audit was not performed. Fluent proofreading and real user testing remain pending.
