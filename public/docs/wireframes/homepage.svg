@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">
+<rect width="900" height="600" fill="#fff"/>
+<rect x="30" y="30" width="840" height="60" fill="#eef3fa" stroke="#09285c"/>
+<rect x="50" y="48" width="180" height="25" fill="#cfdaf0"/><rect x="460" y="48" width="390" height="25" fill="#dfe6f0"/>
+<rect x="30" y="110" width="840" height="180" fill="#dbe8f7" stroke="#0759b8"/>
+<rect x="70" y="145" width="390" height="34" fill="#8faed4"/><rect x="70" y="205" width="520" height="44" fill="#fff" stroke="#09285c"/>
+<rect x="30" y="315" width="840" height="120" fill="#f4f7fb" stroke="#dfe6f0"/>
+<rect x="60" y="340" width="250" height="70" fill="#fff" stroke="#dfe6f0"/><rect x="325" y="340" width="250" height="70" fill="#fff" stroke="#dfe6f0"/><rect x="590" y="340" width="250" height="70" fill="#fff" stroke="#dfe6f0"/>
+<rect x="30" y="455" width="840" height="115" fill="#eef3fa" stroke="#09285c"/>
+<text x="50" y="480" font-family="Arial" font-size="18" fill="#09285c">Homepage wireframe: header, hero search, collections, and featured resources</text>
+</svg>

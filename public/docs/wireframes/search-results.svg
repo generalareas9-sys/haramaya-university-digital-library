@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">
+<rect width="900" height="600" fill="#fff"/>
+<rect x="30" y="30" width="840" height="60" fill="#eef3fa" stroke="#09285c"/>
+<rect x="30" y="110" width="840" height="55" fill="#dbe8f7" stroke="#0759b8"/>
+<rect x="30" y="185" width="200" height="385" fill="#eef3fa" stroke="#dfe6f0"/>
+<text x="50" y="215" font-family="Arial" font-size="16" fill="#09285c">Search filters</text>
+<rect x="250" y="185" width="620" height="45" fill="#eef3fa" stroke="#dfe6f0"/>
+<g fill="#fff" stroke="#dfe6f0">
+<rect x="250" y="245" width="620" height="95"/><rect x="250" y="350" width="620" height="95"/><rect x="250" y="455" width="620" height="95"/>
+</g>
+<text x="270" y="275" font-family="Arial" font-size="16" fill="#09285c">Title / document type</text>
+<text x="270" y="380" font-family="Arial" font-size="16" fill="#09285c">Title / document type</text>
+<text x="270" y="485" font-family="Arial" font-size="16" fill="#09285c">Title / document type</text>
+</svg>

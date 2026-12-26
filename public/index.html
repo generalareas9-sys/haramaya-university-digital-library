@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Haramaya University Digital Library">
+  <title>Haramaya University Digital Library</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="brand" data-route="/" aria-label="Go to homepage">
+        <img src="/assets/header-banner.png" alt="" class="brand-image">
+        <span class="brand-copy"><strong>HARAMAYA UNIVERSITY</strong><em>Digital Library</em></span>
+      </button>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-route="/">Home</button>
+        <button class="nav-link" data-route="/browse">Browse</button>
+        <button class="nav-link" data-route="/collections">Communities &amp; Collections</button>
+        <button class="nav-link" data-route="/about">About</button>
+        <button class="nav-link" data-route="/help">Help</button>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button" id="header-search" aria-label="Search">⌕</button>
+        <button class="login-button" id="login-button">Sign in</button>
+      </div>
+      <button class="menu-button" id="menu-button" aria-label="Open menu" aria-expanded="false">☰</button>
+    </div>
+  </header>
+  <main id="main-content"></main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>Haramaya University Digital Library</strong>
+        <p>Knowledge • Access • Research</p>
+      </div>
+      <div class="footer-links">
+        <button data-route="/about">About</button>
+        <button data-route="/help">Help</button>
+        <button data-route="/collections">Collections</button>
+      </div>
+    </div>
+  </footer>
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" id="modal-close" aria-label="Close">×</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+HARAMAYA UNIVERSITY DIGITAL LIBRARY
+INFORMATION ARCHITECTURE PROJECT PLAN
+
+1. PROJECT INTRODUCTION
+The project demonstrates how a digital library can organize, label, navigate, search, present, and maintain academic information.
+
+2. INFORMATION PROBLEMS AND SOLUTIONS
+- Discovery problem: related resources are difficult to find. Solution: prominent search and subject shortcuts.
+- Classification problem: inconsistent document categories. Solution: collections and controlled document types.
+- Navigation problem: users lose context. Solution: persistent navigation and breadcrumbs.
+- Search problem: broad information is hard to retrieve. Solution: metadata search and combined filters.
+- Presentation problem: metadata is fragmented. Solution: consistent resource-detail pages.
+- Maintenance problem: collections become inconsistent. Solution: administrator CRUD and relational data.
+
+3. USER GROUPS
+Students: find learning and research materials.
+Lecturers: locate publications and support teaching.
+Researchers: find previous studies and filter evidence.
+
+4. COMMON USER TASKS
+Search titles and keywords; browse collections; filter by subject, type, and year; open resource metadata; identify authors; and request restricted access.
+
+5. CLASSIFICATION HIERARCHY
+Digital Library
+- Academic Publications
+  - Journal Articles
+  - Research Papers
+  - Conference Papers
+- Theses and Dissertations
+  - Undergraduate Research
+  - Master's Theses
+  - Doctoral Dissertations
+- Books and Learning Resources
+  - Books
+  - Book Chapters
+  - Learning Materials
+- Conferences and Seminars
+- Institutional Resources
+- Other Academic Resources
+
+6. ORGANIZATION SCHEMES
+Hierarchy: collections and categories.
+Subject: discipline discovery.
+Chronological: date sorting.
+Alphabetical: author/title presentation.
+Task: search, browse, and access actions.
+
+7. MAIN NAVIGATION AND SITEMAP
+Home
+- Browse Resources
+- Communities and Collections
+- Search Results
+- Resource Details
+- About
+- Help
+- Sign in
+- Administration
+
+8. SEARCH AND FILTERS
+Search indexes title, author, subject, keywords, abstract, department, document type, and collection context. Filters use category, subject, type, department, year, language, and collection where represented.
+
+9. METADATA
+Title, author, abstract, publication year, subject, department, document type, language, collection, keywords, identifier, access level, and file status.
+
+10. IA STRATEGY
+Goals: improve findability and access.
+Users: students, staff, and researchers.
+Content: demonstration academic resources.
+Navigation: clear persistent labels and breadcrumb context.
+Maintenance: controlled collection relationships and administrator tools.
+
+11. USER TESTING PLAN
+Recruit at least five people from different user groups. Do not report planned testing as completed testing.
+
+TASKS
+1. Find an Agriculture publication.
+2. Browse Theses and Dissertations.
+3. Find a resource by author.
+4. Filter search results by 2024.
+5. Open a record and identify author, subject, year, and type.
+6. Navigate to Communities and Collections.
+
+TEST RECORD TEMPLATE
+Tester ID | User Group | Date | Task | Completed | Ease (1-5) | Difficulties | Feedback | Recommendation
+
+12. REQUIREMENTS TRACEABILITY
+1 Problems and solutions: project-plan.txt
+2 User groups: project-plan.txt and About page
+3 Common tasks: project-plan.txt and Help page
+4 Categories: database collections and project-plan.txt
+5 Hierarchy: project-plan.txt
+6 Schemes: project-plan.txt and implemented sorting/filtering
+7 Navigation: website header
+8 Sitemap: project-plan.txt and routes
+9 Search: homepage and browse API
+10 Filters: browse sidebar
+11 IA strategy: project-plan.txt and About page
+12 Wireframes: public/docs/wireframes/
+13 Testing participants: testing template; not pre-filled
+14 Testing tasks: project-plan.txt and About page

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">
+<rect width="900" height="600" fill="#fff"/>
+<rect x="30" y="30" width="840" height="60" fill="#eef3fa" stroke="#09285c"/>
+<rect x="30" y="110" width="840" height="110" fill="#dbe8f7" stroke="#0759b8"/>
+<rect x="30" y="240" width="180" height="330" fill="#eef3fa" stroke="#dfe6f0"/>
+<text x="50" y="270" font-family="Arial" font-size="16" fill="#09285c">Filter panel</text>
+<g fill="#fff" stroke="#dfe6f0">
+<rect x="230" y="240" width="640" height="58"/><rect x="230" y="308" width="640" height="58"/><rect x="230" y="376" width="640" height="58"/><rect x="230" y="444" width="640" height="58"/>
+</g>
+<text x="250" y="275" font-family="Arial" font-size="16" fill="#09285c">Collection row + browse action</text>
+<text x="250" y="343" font-family="Arial" font-size="16" fill="#09285c">Collection row + browse action</text>
+<text x="250" y="411" font-family="Arial" font-size="16" fill="#09285c">Collection row + browse action</text>
+<text x="250" y="479" font-family="Arial" font-size="16" fill="#09285c">Collection row + browse action</text>
+<text x="50" y="550" font-family="Arial" font-size="14" fill="#09285c">Collections wireframe: banner, filter context, collection hierarchy, and browse actions</text>
+</svg>
