@@ -100,10 +100,12 @@ Requirements: Node.js 24 or later.
 
 ```powershell
 npm install
+$env:HUL_ADMIN_EMAIL = "admin@example.test"
+$env:HUL_ADMIN_PASSWORD = "replace-with-a-private-password-of-12-or-more-characters"
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The SQLite database is created and seeded with clearly identified demonstration records on first launch.
+Open [http://localhost:3000](http://localhost:3000). The SQLite database is created and seeded with clearly identified demonstration records on first launch. On a fresh database, an administrator is seeded only when both environment variables are set; the password must be at least 12 characters. Keep the password private and do not commit it.
 
 For development with automatic server restarts:
 
@@ -120,6 +122,7 @@ npm run dev
 - [Translation coverage report](public/docs/translation-coverage.txt)
 - [Complete translation report](public/docs/COMPLETE_TRANSLATION_REPORT.txt)
 - [Feature implementation report](public/docs/FEATURE_IMPLEMENTATION_REPORT.txt)
+- [Final project evaluation report](public/docs/FINAL_PROJECT_EVALUATION_REPORT.md)
 - [Homepage wireframe](public/docs/wireframes/homepage.svg)
 - [Communities and collections wireframe](public/docs/wireframes/collections.svg)
 - [Search results wireframe](public/docs/wireframes/search-results.svg)
@@ -128,6 +131,6 @@ npm run dev
 
 ## Demo and Security Notes
 
-The repository includes a seeded administrator account for local demonstration. Its credentials are intentionally demo-only and must be replaced before any public deployment. Sessions are held in server memory and expire; restarting the server invalidates existing sessions. There is no production deployment hardening, email verification, password reset, rate limiting, file upload, or real document download integration.
+Existing local database copies may contain demonstration accounts; rotate or remove them before public deployment. Sessions are held in server memory and expire; restarting the server invalidates existing sessions. There is no production deployment hardening, email verification, password reset, rate limiting, file upload, or real document download integration. Configure administrator credentials through environment variables rather than source code.
 
 Do not use real personal data or production credentials with this academic prototype.
