@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+digital-library.sqlite
+digital-library.sqlite-shm
+digital-library.sqlite-wal
+coverage/
