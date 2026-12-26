@@ -1,58 +1,64 @@
-FEATURE IMPLEMENTATION REPORT
+FEATURE IMPLEMENTATION AND VERIFICATION REPORT
 
-1. Files created
-- public/js/translations/en.js
-- public/js/translations/om.js
-- public/js/translations/am.js
-- public/js/language.js
-- public/js/theme.js
-- public/docs/translation-coverage.txt
+1. Technology and architecture
+- Node.js 24+, Express 5, HTML, CSS, vanilla JavaScript, and SQLite via node:sqlite.
+- Translation dictionaries: public/js/translations/en.js, om.js, am.js.
+- Language controller: public/js/language.js.
+- No active dark/light theme selector or theme controller is included. The default light design is retained.
 
-2. Files modified
-- server.js
-- public/index.html
-- public/styles.css
-- public/app.js
+2. Information Architecture and user interface
+- Home, Browse Resources, Communities & Collections, Resource Details, About, Help, and Administration views.
+- The browse page uses keyword search, metadata filters, sorting, and pagination.
+- Six sample collections and seven sample resource records are present in the development database.
+- The collection taxonomy is flat; nested collections are not implemented.
+- Three wireframes are maintained under public/docs/wireframes/.
 
-3. Translation architecture
-Central dictionaries use consistent keys such as nav.*, search.*, auth.*, theme.*, browse.*, and detail.*.
-HULI18n handles persistence, document language, key lookup and coverage reporting.
+3. Search and browsing
+- Keyword search covers title, author, subject, keywords, and abstract.
+- Combined filters cover subject, author, department, type, year, collection, and resource language.
+- Sorting covers newest, oldest, and title A-Z. Pagination is exercised through the API.
+- Resource detail pages show author, abstract, year, subject, department, type, language, collection, keywords, identifier, and access level.
+- No document file upload or real document download is implemented.
 
-4. Languages
-English is the default. Afaan Oromo and Amharic are available from the header.
+4. Localization
+- English, Afaan Oromo, and Amharic each contain 299 unique, non-empty keys.
+- npm test checks dictionary parity, duplicate declarations, literal frontend translation references, and language-controller state.
+- Browser checks covered Home, Browse, About, Help, Resource Details, and the administrator dashboard in all three interface languages.
+- Dictionary completeness is not a substitute for fluent native-speaker review or exhaustive review of every UI state.
 
-5. Theme implementation
-Light, dark and system modes are implemented. Preference uses localStorage and the root theme attribute. A preload script prevents most theme flashing.
+5. Authentication and authorization
+- Passwords use salted scrypt hashes.
+- Registration creates student accounts. Administrator endpoints check the server-side role.
+- Sessions are held in a server-side in-memory map with an eight-hour expiry; restarting the server invalidates sessions.
+- Logout calls the server and only clears client state after the request succeeds.
+- On a fresh database, administrator bootstrap requires HUL_ADMIN_EMAIL and HUL_ADMIN_PASSWORD (at least 12 characters). No password is embedded in the login form.
+- Existing database copies are not rewritten by this code change.
 
-6. Authentication
-Server-side PBKDF/scrypt password storage, registration, login, session expiration, logout invalidation, account preferences and administrator authorization are implemented.
+6. Verification performed
+Automated:
+- npm test: 3 tests passed, 0 failed.
+- node --check server.js, public/app.js, and public/js/language.js: passed.
+- git diff --check: passed.
+- Isolated API integration check against a disposable SQLite database: 28 checks passed, covering startup, counts, search, combined filters, language filter, sorting, pagination, resource details, registration, language preferences, administrator authorization, CRUD persistence, logout invalidation, and post-logout denial.
 
-7. Security
-Passwords are salted and hashed with scrypt. Legacy SHA-256 hashes are upgraded after successful login. Sessions expire after eight hours. Protected administrator routes check the server-side role and session.
+Browser:
+- Language switching, page refresh and route persistence.
+- Home, Browse, About, Help, Resource Details, and the administrator dashboard in en/om/am.
+- Combined subject/year/language filtering and collection navigation.
+- Profile label after administrator sign-in, localized dashboard, logout, and language retention after logout.
+- Mobile navigation and filters at 390px.
+- prefers-reduced-motion behavior.
+- Light-only appearance and no loaded theme-switch code.
 
-8. Tests performed
-Run:
-- node --check server.js
-- node --check public/app.js
-- Login API
-- Logout API
-- Protected-route denial
-- Registration API
-- Preference API
+All mutating API/browser verification used a disposable temporary SQLite database. The project's digital-library.sqlite was not changed during these checks.
 
-Actual API results:
-- Administrator login: passed
-- Server session after login: passed
-- Account preference update: passed
-- Server-side logout: passed
-- Session lookup after logout: 401
-- Resource modification after logout: 403
-- Student registration: 201
-- Ordinary-user protected resource creation: 403
-- Browser language switch: English, Afaan Oromo and Amharic switched successfully
-- Translation coverage: 130 English, 130 Afaan Oromo and 130 Amharic keys; zero missing keys
-- Browser theme switch: dark, light and system preferences apply to the root theme
-- Server and frontend JavaScript syntax: passed
+7. Security and operational limitations
+- This remains an academic prototype, not a production service.
+- Existing local database copies may contain demonstration users; administrator accounts should be rotated before deployment.
+- .gitignore now excludes digital-library.sqlite and node_modules. Index-only removals for the already-tracked database and dependencies are staged for review; the working files remain on disk. No commit or push was made, so GitHub still has the previous revision until approved changes are published.
+- Session tokens are stored in browser localStorage and sessions live only in server memory. There is no HTTPS configuration, rate limiting, email verification, password reset, or hardened deployment configuration.
+- Resource input validation is basic and should be strengthened before deployment.
+- Resource records are sample content, not verified institutional publications.
 
-9. Known limitations
-This remains an academic demonstration system, not an institutionally verified deployment.
+8. Pending evaluation
+Recruit at least five real participants from the student, lecturer/academic staff, and researcher groups. Run the tasks in public/docs/testing-tasks.txt and record genuine observations in the blank public/docs/testing-record.csv. No usability results have been fabricated.
