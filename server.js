@@ -41,13 +41,30 @@ db.exec(`
     keywords TEXT NOT NULL,
     identifier TEXT,
     access_level TEXT NOT NULL DEFAULT 'Open',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY(collection_id) REFERENCES collections(id)
+  );
+  CREATE TABLE IF NOT EXISTS bookmarks (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    resource_id INTEGER NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, resource_id)
+  );
+  CREATE TABLE IF NOT EXISTS recent_views (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    resource_id INTEGER NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
+    viewed_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, resource_id)
   );
 `);
 
 if (!db.prepare("PRAGMA table_info(collections)").all().some((column) => column.name === "parent_id")) {
   db.exec("ALTER TABLE collections ADD COLUMN parent_id INTEGER REFERENCES collections(id) ON DELETE SET NULL");
 }
+if (!db.prepare("PRAGMA table_info(resources)").all().some((column) => column.name === "created_at")) {
+  db.exec("ALTER TABLE resources ADD COLUMN created_at TEXT NOT NULL DEFAULT ''");
+}
+db.exec("UPDATE resources SET created_at = datetime('now') WHERE created_at = ''");
 
 try { db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'"); } catch {}
 
@@ -231,7 +248,7 @@ app.get("/api/resources", (req, res) => {
   }
   if (language) { clauses.push("language = ?"); params.push(language); }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  const order = sort === "oldest" ? "year ASC" : sort === "title" ? "title ASC" : "year DESC, title ASC";
+  const order = sort === "oldest" ? "year ASC" : sort === "title" ? "title ASC" : sort === "added" ? "created_at DESC, id DESC" : "year DESC, title ASC";
   const pageNumber = Math.max(1, Number(page));
   const pageSize = Math.max(1, Math.min(24, Number(limit)));
   const count = db.prepare(`SELECT COUNT(*) AS count FROM resources ${where}`).get(...params).count;
@@ -344,8 +361,8 @@ app.post("/api/resources", requireAdmin, (req, res) => {
   if (fields.some((field) => !req.body[field] && field !== "identifier")) return res.status(400).json({ error: "Missing required fields" });
   if (!canAssignCollection(Number(req.body.collection_id))) return res.status(400).json({ error: "Collection must be an assignable leaf category" });
   const result = db.prepare(`
-    INSERT INTO resources (title,author,abstract,year,subject,department,type,language,collection_id,keywords,identifier,access_level)
-    VALUES (@title,@author,@abstract,@year,@subject,@department,@type,@language,@collection_id,@keywords,@identifier,@access_level)
+    INSERT INTO resources (title,author,abstract,year,subject,department,type,language,collection_id,keywords,identifier,access_level,created_at)
+    VALUES (@title,@author,@abstract,@year,@subject,@department,@type,@language,@collection_id,@keywords,@identifier,@access_level,datetime('now'))
   `).run({ ...req.body, identifier: req.body.identifier || null });
   res.status(201).json({ id: result.lastInsertRowid });
 });
@@ -372,8 +389,133 @@ app.delete("/api/resources/:id", requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+app.post("/api/admin/users", requireAdmin, (req, res) => {
+  const { name = "", email = "", password = "", role = "student" } = req.body;
+  const normalizedEmail = String(email).trim().toLowerCase();
+  if (String(name).trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || password.length < 8) {
+    return res.status(400).json({ error: "Name, valid email, and an 8-character password are required" });
+  }
+  if (!["student", "staff", "researcher"].includes(role)) {
+    return res.status(400).json({ error: "Choose a supported non-administrator account type" });
+  }
+  try {
+    const result = db.prepare("INSERT INTO users (name,email,password_hash,role) VALUES (?, ?, ?, ?)").run(
+      String(name).trim(), normalizedEmail, hashPassword(password), role
+    );
+    res.status(201).json({ id: result.lastInsertRowid });
+  } catch (error) {
+    if (String(error).includes("UNIQUE")) return res.status(409).json({ error: "An account already exists with this email" });
+    throw error;
+  }
+});
+
 app.get("/api/admin/users", requireAdmin, (req, res) => {
   res.json(db.prepare("SELECT id,name,email,role FROM users ORDER BY name").all());
+});
+
+app.get("/api/account/library", requireSession, (req, res) => {
+  const resourceQuery = (sourceTable, orderBy) => db.prepare(`
+    SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name,
+      saved.created_at AS saved_at, viewed.viewed_at AS viewed_at
+    FROM ${sourceTable} entry
+    JOIN resources r ON r.id = entry.resource_id
+    JOIN collections c ON c.id = r.collection_id
+    LEFT JOIN collections parent ON parent.id = c.parent_id
+    LEFT JOIN collections root ON root.id = parent.parent_id
+    LEFT JOIN bookmarks saved ON saved.user_id = entry.user_id AND saved.resource_id = r.id
+    LEFT JOIN recent_views viewed ON viewed.user_id = entry.user_id AND viewed.resource_id = r.id
+    WHERE entry.user_id = ?
+    ORDER BY ${orderBy}
+    LIMIT 12
+  `);
+  res.json({
+    bookmarks: resourceQuery("bookmarks", "entry.created_at DESC").all(req.user.id),
+    recently_viewed: resourceQuery("recent_views", "entry.viewed_at DESC").all(req.user.id)
+  });
+});
+
+app.put("/api/account/bookmarks/:resourceId", requireSession, (req, res) => {
+  const resource = db.prepare("SELECT id FROM resources WHERE id = ?").get(req.params.resourceId);
+  if (!resource) return res.status(404).json({ error: "Resource not found" });
+  db.prepare("INSERT OR IGNORE INTO bookmarks (user_id, resource_id) VALUES (?, ?)").run(req.user.id, resource.id);
+  res.status(204).end();
+});
+
+app.delete("/api/account/bookmarks/:resourceId", requireSession, (req, res) => {
+  db.prepare("DELETE FROM bookmarks WHERE user_id = ? AND resource_id = ?").run(req.user.id, req.params.resourceId);
+  res.status(204).end();
+});
+
+app.post("/api/account/recent/:resourceId", requireSession, (req, res) => {
+  const resource = db.prepare("SELECT id FROM resources WHERE id = ?").get(req.params.resourceId);
+  if (!resource) return res.status(404).json({ error: "Resource not found" });
+  db.prepare(`
+    INSERT INTO recent_views (user_id, resource_id, viewed_at) VALUES (?, ?, datetime('now'))
+    ON CONFLICT(user_id, resource_id) DO UPDATE SET viewed_at = datetime('now')
+  `).run(req.user.id, resource.id);
+  db.prepare(`
+    DELETE FROM recent_views WHERE user_id = ? AND resource_id NOT IN (
+      SELECT resource_id FROM recent_views WHERE user_id = ? ORDER BY viewed_at DESC LIMIT 12
+    )
+  `).run(req.user.id, req.user.id);
+  res.status(204).end();
+});
+
+app.post("/api/admin/collections", requireAdmin, (req, res) => {
+  const name = String(req.body.name || "").trim();
+  const description = String(req.body.description || "").trim();
+  const parentId = req.body.parent_id ? Number(req.body.parent_id) : null;
+  if (!name || !description) return res.status(400).json({ error: "Collection name and description are required" });
+  if (parentId && !db.prepare("SELECT id FROM collections WHERE id = ?").get(parentId)) {
+    return res.status(400).json({ error: "Choose an existing parent collection" });
+  }
+  const result = db.prepare("INSERT INTO collections (name, description, parent_id) VALUES (?, ?, ?)").run(name, description, parentId);
+  res.status(201).json({ id: result.lastInsertRowid });
+});
+
+app.put("/api/admin/collections/:id", requireAdmin, (req, res) => {
+  const collectionId = Number(req.params.id);
+  const current = db.prepare("SELECT id, name FROM collections WHERE id = ?").get(collectionId);
+  if (!current) return res.status(404).json({ error: "Collection not found" });
+  if (current.name === ROOT_COLLECTION_NAME) return res.status(400).json({ error: "The library root collection cannot be edited" });
+
+  const name = String(req.body.name || "").trim();
+  const description = String(req.body.description || "").trim();
+  const parentId = req.body.parent_id ? Number(req.body.parent_id) : null;
+  if (!name || !description) return res.status(400).json({ error: "Collection name and description are required" });
+  if (parentId) {
+    const invalidParent = db.prepare(`
+      WITH RECURSIVE descendants(id) AS (
+        SELECT id FROM collections WHERE id = ?
+        UNION ALL
+        SELECT child.id FROM collections child JOIN descendants d ON child.parent_id = d.id
+      )
+      SELECT id FROM collections WHERE id = ? AND id IN (SELECT id FROM descendants)
+    `).get(collectionId, parentId);
+    if (!db.prepare("SELECT id FROM collections WHERE id = ?").get(parentId)) {
+      return res.status(400).json({ error: "Choose an existing parent collection" });
+    }
+    if (invalidParent) return res.status(400).json({ error: "A collection cannot be placed inside its own branch" });
+  }
+
+  db.prepare("UPDATE collections SET name = ?, description = ?, parent_id = ? WHERE id = ?").run(name, description, parentId, collectionId);
+  res.json({ ok: true });
+});
+
+app.delete("/api/admin/collections/:id", requireAdmin, (req, res) => {
+  const collection = db.prepare(`
+    SELECT c.id, c.name,
+      EXISTS(SELECT 1 FROM collections child WHERE child.parent_id = c.id) AS has_children,
+      EXISTS(SELECT 1 FROM resources r WHERE r.collection_id = c.id) AS has_resources
+    FROM collections c WHERE c.id = ?
+  `).get(req.params.id);
+  if (!collection) return res.status(404).json({ error: "Collection not found" });
+  if (collection.name === ROOT_COLLECTION_NAME) return res.status(400).json({ error: "The library root collection cannot be deleted" });
+  if (collection.has_children || collection.has_resources) {
+    return res.status(409).json({ error: "A collection must have no children or resources before deletion" });
+  }
+  db.prepare("DELETE FROM collections WHERE id = ?").run(collection.id);
+  res.status(204).end();
 });
 
 app.use((req, res) => {
