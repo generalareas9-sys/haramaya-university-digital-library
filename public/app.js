@@ -264,9 +264,11 @@ async function renderBrowse() {
   const collection = params.get("collection") || "";
   const author = params.get("author") || "";
   const department = params.get("department") || "";
+  const language = params.get("language") || "";
   const sort = params.get("sort") || "newest";
   const page = params.get("page") || "1";
-  const query = new URLSearchParams({ q, subject, author, department, type, year, collection, sort, page, limit: "6" });
+  const pageSize = 6;
+  const query = new URLSearchParams({ q, subject, author, department, type, year, collection, language, sort, page, limit: String(pageSize) });
   const [result, collections] = await Promise.all([
     api(`/api/resources?${query}`),
     api("/api/collections")
@@ -277,7 +279,7 @@ async function renderBrowse() {
     <div class="container">
       ${breadcrumbs([{label:t("nav.home"),route:"/"},{label:t("browse.title"),route:"/browse"}])}
       <div class="browse-layout">
-        <button class="mobile-filter-toggle" id="mobile-filter-toggle" type="button" aria-expanded="false">⚙ Filters</button>
+        <button class="mobile-filter-toggle" id="mobile-filter-toggle" type="button" aria-expanded="false">⚙ ${t("status.filters")}</button>
         <aside class="filter-panel">
           <h2 class="filter-title">${t("browse.filter")}</h2>
           <form id="browse-filter">
@@ -289,19 +291,22 @@ async function renderBrowse() {
             <div class="filter-group"><label for="type">${t("browse.type")}</label><select id="type" name="type">
               ${["","Article","Thesis","Conference Paper","Book Chapter","Research Paper","Research Report"].map(v => `<option value="${v}" ${type===v?"selected":""}>${v?translateValue("type",v):t("browse.allTypes")}</option>`).join("")}
             </select></div>
-            <div class="filter-group"><label for="year">${t("browse.year")}</label><select id="year" name="year">
-              ${["","2024","2023","2022","2021","2020"].map(v => `<option ${year===v?"selected":""}>${v||(t("browse.allYears"))}</option>`).join("")}
+              <div class="filter-group"><label for="year">${t("browse.year")}</label><select id="year" name="year">
+                ${["","2024","2023","2022","2021","2020"].map(v => `<option value="${v}" ${year===v?"selected":""}>${v||(t("browse.allYears"))}</option>`).join("")}
             </select></div>
             <div class="filter-group"><label for="collection">${t("browse.collection")}</label><select id="collection" name="collection">
               <option value="">${t("browse.allCollections")}</option>
               ${collections.map(item => `<option value="${item.id}" ${collection===String(item.id)?"selected":""}>${escapeHtml(translateValue("collection",item.name))}</option>`).join("")}
             </select></div>
+              <div class="filter-group"><label for="language">${t("browse.language")}</label><select id="language" name="language">
+                ${["","English","Amharic","Oromo","Other"].map(v => `<option value="${v}" ${language===v?"selected":""}>${v?translateValue("language",v):t("browse.allLanguages")}</option>`).join("")}
+              </select></div>
             <div class="filter-group"><label for="department">${t("browse.department")}</label><input id="department" name="department" value="${escapeHtml(department)}" placeholder="${t("browse.department")}"></div>
             <div class="filter-actions"><button class="primary-button" type="submit">${t("common.apply")}</button><button class="secondary-button" type="button" id="reset-filter">${t("common.reset")}</button></div>
           </form>
         </aside>
         <section>
-          <div class="results-toolbar"><strong>${t("search.results",{start:result.rows.length?1:0,end:result.rows.length,total:result.total})}</strong>
+          <div class="results-toolbar"><strong>${t("search.results",{start:result.total?(result.page-1)*pageSize+1:0,end:Math.min(result.page*pageSize,result.total),total:result.total})}</strong>
             <label>${t("search.sort")} <select id="sort">
               <option value="newest" ${sort==="newest"?"selected":""}>${t("search.newest")}</option>
               <option value="oldest" ${sort==="oldest"?"selected":""}>${t("search.oldest")}</option>
@@ -409,7 +414,7 @@ function renderDoc(section) {
     about:`<h2>${t("about.project")}</h2><p>${t("about.projectText")}</p><h2>${t("about.mission")}</h2><p>${t("about.missionText")}</p><h2>${t("about.vision")}</h2><p>${t("about.visionText")}</p><h2>${t("about.objectives")}</h2><ul><li>${t("about.objective1")}</li><li>${t("about.objective2")}</li><li>${t("about.objective3")}</li><li>${t("about.objective4")}</li></ul><p><strong>${t("about.note")}</strong> ${t("about.noteText")}</p>`,
     ia:`<h2>${t("about.ia")}</h2><h3>${t("about.org")}</h3><p>${t("about.orgText")}</p><h3>${t("about.nav")}</h3><p>${t("about.navText")}</p><h3>${t("about.metadata")}</h3><p>${t("about.metadataText")}</p><h3>${t("about.maintenance")}</h3><p>${t("about.maintenanceText")}</p><h3>${t("about.accessibility")}</h3><p>${t("about.accessibilityText")}</p>`,
     docs:`<h2>${t("about.documents")}</h2><p>${t("about.documentsText")}</p><ul><li>${t("about.doc1")}</li><li>${t("about.doc2")}</li><li>${t("about.doc3")}</li><li>${t("about.doc4")}</li><li>${t("about.doc5")}</li><li>${t("about.doc6")}</li><li>${t("about.doc7")}</li><li>${t("about.doc8")}</li><li>${t("about.doc9")}</li><li>${t("about.doc10")}</li></ul><p><a href="/docs/project-plan.txt" download>${t("about.downloadPlan")}</a></p>`,
-    testing:`<h2>${t("testing.title")}</h2><p><strong>${t("testing.planned")}</strong> ${t("testing.plannedText")}</p><h3>${t("testing.tasks")}</h3><ol><li>${t("testing.task1")}</li><li>${t("testing.task2")}</li><li>${t("testing.task3")}</li><li>${t("testing.task4")}</li><li>${t("testing.task5")}</li><li>${t("testing.task6")}</li></ol><h3>${t("testing.template")}</h3><table><thead><tr><th>${t("testing.tester")}</th><th>${t("testing.group")}</th><th>${t("testing.task")}</th><th>${t("testing.completed")}</th><th>${t("testing.feedback")}</th></tr></thead><tbody><tr><td>PLANNED-01</td><td>${t("testing.student")}</td><td>${t("testing.task4")}</td><td>${t("testing.pending")}</td><td>${t("testing.record")}</td></tr></tbody></table><p><a href="/docs/testing-tasks.txt" download>${t("testing.downloadTasks")}</a><br><a href="/docs/testing-record.csv" download>${t("testing.downloadRecord")}</a><br><a href="/docs/requirements-traceability.csv" download>${t("testing.downloadMatrix")}</a></p>`
+    testing:`<h2>${t("testing.title")}</h2><p><strong>${t("testing.planned")}</strong> ${t("testing.plannedText")}</p><h3>${t("testing.tasks")}</h3><ol><li>${t("testing.task1")}</li><li>${t("testing.task2")}</li><li>${t("testing.task3")}</li><li>${t("testing.task4")}</li><li>${t("testing.task5")}</li><li>${t("testing.task6")}</li></ol><h3>${t("testing.template")}</h3><table><thead><tr><th>${t("testing.tester")}</th><th>${t("testing.group")}</th><th>${t("testing.task")}</th><th>${t("testing.completed")}</th><th>${t("testing.feedback")}</th></tr></thead><tbody></tbody></table><p><a href="/docs/testing-tasks.txt" download>${t("testing.downloadTasks")}</a><br><a href="/docs/testing-record.csv" download>${t("testing.downloadRecord")}</a><br><a href="/docs/requirements-traceability.csv" download>${t("testing.downloadMatrix")}</a></p>`
   };
   content.innerHTML = docs[section] || docs.about;
 }
@@ -502,8 +507,8 @@ function openResourceForm(collections,resource=null) {
 
 function loginFormHtml() {
   return `<h2 id="modal-title">${t("auth.login")}</h2><form class="auth-form" id="login-form">
-    <label>${t("auth.email")}<input name="email" type="email" required value="admin@haramaya.edu.et"></label>
-    <label>${t("auth.password")}<input name="password" type="password" required value="admin123"></label>
+    <label>${t("auth.email")}<input name="email" type="email" autocomplete="username" required></label>
+    <label>${t("auth.password")}<input name="password" type="password" autocomplete="current-password" required></label>
     <button class="primary-button" type="submit">${t("auth.login")}</button>
     <button class="secondary-button" type="button" id="open-register">${t("auth.register")}</button>
     <p class="muted">${t("auth.demo")}</p>
@@ -575,7 +580,10 @@ function updateAuthButton() {
         document.querySelector("#confirm-logout").onclick=async()=>{
           try {
             await api("/api/auth/logout",{method:"POST",body:"{}"});
-          } catch {}
+          } catch(error) {
+            showToast(error.message);
+            return;
+          }
           appState.auth=null;
           localStorage.removeItem("hul-auth");
           modal.hidden=true;
