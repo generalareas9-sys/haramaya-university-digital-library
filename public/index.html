@@ -6,23 +6,20 @@
   <meta name="description" content="Haramaya University Digital Library">
   <title>Haramaya University Digital Library</title>
   <link rel="icon" href="/assets/university-logo.png" type="image/png">
-  <script>
-    (function(){var p=localStorage.getItem("hul-theme")||"system";var d=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";document.documentElement.dataset.theme=d;document.documentElement.dataset.themePreference=p;document.documentElement.style.colorScheme=d;}());
-  </script>
+  <script>document.documentElement.dataset.theme="light";document.documentElement.style.colorScheme="light";</script>
   <script src="/js/translations/en.js"></script>
   <script src="/js/translations/om.js"></script>
   <script src="/js/translations/am.js"></script>
   <script src="/js/language.js"></script>
-  <script src="/js/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content" data-i18n="a11y.skip">Skip to main content</a>
   <header class="site-header">
     <div class="header-inner">
-      <button class="brand" data-route="/" aria-label="Go to homepage">
-        <img src="/assets/university-logo.png" alt="Haramaya University logo" class="brand-image">
-        <span class="brand-copy"><strong>HARAMAYA UNIVERSITY</strong><em>Digital Library</em></span>
+      <button class="brand" data-route="/" aria-label="Go to homepage" data-i18n-aria="a11y.home">
+        <img src="/assets/university-logo.png" alt="Haramaya University logo" class="brand-image" data-i18n-alt="brand.logo">
+        <span class="brand-copy"><strong data-i18n="brand.university">HARAMAYA UNIVERSITY</strong><em data-i18n="brand.library">Digital Library</em></span>
       </button>
       <nav class="main-nav" aria-label="Main navigation">
         <button class="nav-link active" data-route="/" data-i18n="nav.home">Home</button>
@@ -31,10 +28,10 @@
             <span data-i18n="nav.browse">Browse</span> <span class="dropdown-chevron">⌄</span>
           </button>
           <div class="dropdown-menu" role="menu">
-            <button role="menuitem" data-route="/browse">All resources</button>
-            <button role="menuitem" data-route="/browse?type=Article">Journal articles</button>
-            <button role="menuitem" data-route="/browse?type=Thesis">Theses &amp; dissertations</button>
-            <button role="menuitem" data-route="/browse?type=Conference%20Paper">Conference papers</button>
+            <button role="menuitem" data-route="/browse" data-i18n="dropdown.all">All resources</button>
+            <button role="menuitem" data-route="/browse?type=Article" data-i18n="dropdown.articles">Journal articles</button>
+            <button role="menuitem" data-route="/browse?type=Thesis" data-i18n="dropdown.theses">Theses &amp; dissertations</button>
+            <button role="menuitem" data-route="/browse?type=Conference%20Paper" data-i18n="dropdown.conferences">Conference papers</button>
           </div>
         </div>
         <button class="nav-link" data-route="/collections" data-i18n="nav.collections">Communities &amp; Collections</button>
@@ -44,7 +41,7 @@
       <div class="header-actions">
         <button class="icon-button" id="header-search" aria-label="Search" data-i18n-aria="nav.search">⌕</button>
         <div class="header-preference">
-          <button class="preference-button" id="language-button" aria-label="Language" aria-haspopup="true" aria-expanded="false">
+          <button class="preference-button" id="language-button" aria-label="Language" aria-haspopup="true" aria-expanded="false" data-i18n-aria="language.label">
             <span id="language-code">EN</span>⌄
           </button>
           <div class="preference-menu language-menu" id="language-menu" role="menu">
@@ -53,21 +50,11 @@
             <button role="menuitem" data-language="am">አማርኛ</button>
           </div>
         </div>
-        <div class="header-preference">
-          <button class="preference-button theme-button" id="theme-button" aria-label="Theme" aria-haspopup="true" aria-expanded="false">
-            <span id="theme-icon">◐</span>
-          </button>
-          <div class="preference-menu theme-menu" id="theme-menu" role="menu">
-            <button role="menuitem" data-theme="light">☀ <span data-i18n="theme.light">Light</span></button>
-            <button role="menuitem" data-theme="dark">☾ <span data-i18n="theme.dark">Dark</span></button>
-            <button role="menuitem" data-theme="system">◐ <span data-i18n="theme.system">System</span></button>
-          </div>
-        </div>
         <button class="login-button" id="login-button" data-i18n="nav.login">Sign in</button>
       </div>
-      <button class="back-to-top" id="back-to-top" aria-label="Back to top">↑</button>
+      <button class="back-to-top" id="back-to-top" aria-label="Back to top" data-i18n-aria="status.backTop">↑</button>
       <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
-      <button class="menu-button" id="menu-button" aria-label="Open menu" aria-expanded="false">☰</button>
+      <button class="menu-button" id="menu-button" aria-label="Open menu" aria-expanded="false" data-i18n-aria="status.mobileMenu">☰</button>
     </div>
   </header>
   <main id="main-content"></main>
@@ -78,9 +65,9 @@
         <p data-i18n="footer.tagline">Knowledge • Access • Research</p>
       </div>
       <div class="footer-links">
-        <button data-route="/about">About</button>
-        <button data-route="/help">Help</button>
-        <button data-route="/collections">Collections</button>
+        <button data-route="/about" data-i18n="nav.about">About</button>
+        <button data-route="/help" data-i18n="nav.help">Help</button>
+        <button data-route="/collections" data-i18n="nav.collectionsShort">Collections</button>
       </div>
     </div>
   </footer>
