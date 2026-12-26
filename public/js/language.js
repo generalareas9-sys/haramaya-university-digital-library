@@ -14,9 +14,8 @@
     language: current,
     t(key, vars) {
       const dictionaries = window.HUL_TRANSLATIONS || {};
-      const english = dictionaries.en || {};
-      const selected = dictionaries[current] || english;
-      const message = selected[key] ?? english[key];
+      const selected = dictionaries[current] || {};
+      const message = selected[key];
       return message ? format(message, vars) : key;
     },
     setLanguage(language, persist = true) {
@@ -24,6 +23,8 @@
       current = language;
       document.documentElement.lang = language;
       if (persist) localStorage.setItem(stateKey, language);
+      const code = document.querySelector("#language-code");
+      if (code) code.textContent = language.toUpperCase();
       document.dispatchEvent(new CustomEvent("languagechange", { detail: { language } }));
     },
     coverage() {
@@ -37,6 +38,18 @@
           missing: keys.filter((key) => !dictionaries[language]?.[key])
         }
       ]));
+    },
+    auditHardcoded() {
+      if (typeof document === "undefined") return [];
+      const visible = [...document.querySelectorAll("body *")]
+        .filter((element) => {
+          if (element.closest("script,style")) return false;
+          if (element.children.length) return false;
+          return Boolean(element.textContent?.trim());
+        })
+        .map((element) => element.textContent.trim())
+        .filter((text, index, array) => array.indexOf(text) === index);
+      return visible;
     }
   };
   document.documentElement.lang = current;
