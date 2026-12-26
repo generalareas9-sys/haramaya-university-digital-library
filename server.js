@@ -17,7 +17,9 @@ db.exec(`
     name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK(role IN ('student','staff','researcher','admin'))
+    role TEXT NOT NULL CHECK(role IN ('student','staff','researcher','admin')),
+    language TEXT NOT NULL DEFAULT 'en',
+    theme TEXT NOT NULL DEFAULT 'system'
   );
   CREATE TABLE IF NOT EXISTS collections (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,8 +44,23 @@ db.exec(`
   );
 `);
 
+try { db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'"); } catch {}
+try { db.exec("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'system'"); } catch {}
+
 function hashPassword(password) {
-  return crypto.createHash("sha256").update(password).digest("hex");
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `scrypt:${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  if (!stored) return false;
+  if (!stored.startsWith("scrypt:")) {
+    return crypto.createHash("sha256").update(password).digest("hex") === stored;
+  }
+  const [, salt, expected] = stored.split(":");
+  const actual = crypto.scryptSync(password, salt, 64).toString("hex");
+  return crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(expected, "hex"));
 }
 
 const collectionCount = db.prepare("SELECT COUNT(*) AS count FROM collections").get().count;
@@ -107,7 +124,7 @@ app.get("/api/collections", (req, res) => {
 });
 
 app.get("/api/resources", (req, res) => {
-  const { q = "", subject = "", type = "", year = "", collection = "", sort = "newest", page = "1", limit = "6" } = req.query;
+  const { q = "", subject = "", author = "", department = "", type = "", year = "", collection = "", sort = "newest", page = "1", limit = "6" } = req.query;
   const clauses = [];
   const params = [];
   if (q) {
@@ -116,6 +133,8 @@ app.get("/api/resources", (req, res) => {
     params.push(term, term, term, term, term);
   }
   if (subject) { clauses.push("subject = ?"); params.push(subject); }
+  if (author) { clauses.push("author LIKE ?"); params.push(`%${author}%`); }
+  if (department) { clauses.push("department LIKE ?"); params.push(`%${department}%`); }
   if (type) { clauses.push("type = ?"); params.push(type); }
   if (year) { clauses.push("year = ?"); params.push(Number(year)); }
   if (collection) { clauses.push("collection_id = ?"); params.push(Number(collection)); }
@@ -145,21 +164,80 @@ app.get("/api/resources/:id", (req, res) => {
 app.post("/api/auth/login", (req, res) => {
   const { email = "", password = "" } = req.body;
   const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
-  if (!user || user.password_hash !== hashPassword(password)) {
+  if (!user || !verifyPassword(password, user.password_hash)) {
     return res.status(401).json({ error: "Invalid email or password" });
   }
+  if (!user.password_hash.startsWith("scrypt:")) {
+    db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), user.id);
+  }
   const token = crypto.randomBytes(24).toString("hex");
-  sessions.set(token, { id: user.id, name: user.name, role: user.role, email: user.email });
-  res.json({ token, user: sessions.get(token) });
+  const session = { id: user.id, name: user.name, role: user.role, email: user.email, language: user.language || "en", theme: user.theme || "system", expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
+  sessions.set(token, session);
+  res.json({ token, user: session });
 });
 
 function requireAdmin(req, res, next) {
   const token = req.headers.authorization?.replace("Bearer ", "");
   const session = sessions.get(token);
-  if (!session || session.role !== "admin") return res.status(403).json({ error: "Administrator access required" });
-  req.user = session;
+  if (session && session.expiresAt <= Date.now()) sessions.delete(token);
+  const activeSession = sessions.get(token);
+  if (!activeSession || activeSession.role !== "admin") return res.status(403).json({ error: "Administrator access required" });
+  req.user = activeSession;
   next();
 }
+
+function requireSession(req, res, next) {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  const session = sessions.get(token);
+  if (session && session.expiresAt <= Date.now()) sessions.delete(token);
+  const activeSession = sessions.get(token);
+  if (!activeSession) return res.status(401).json({ error: "Authentication required" });
+  activeSession.expiresAt = Date.now() + 8 * 60 * 60 * 1000;
+  req.user = activeSession;
+  next();
+}
+
+app.post("/api/auth/logout", requireSession, (req, res) => {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  sessions.delete(token);
+  res.json({ ok: true });
+});
+
+app.get("/api/auth/me", requireSession, (req, res) => {
+  res.json({ user: req.user });
+});
+
+app.post("/api/auth/register", (req, res) => {
+  const { name = "", email = "", password = "", language = "en", theme = "system" } = req.body;
+  if (name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
+    return res.status(400).json({ error: "Name, valid email, and an 8-character password are required" });
+  }
+  try {
+    const result = db.prepare("INSERT INTO users (name,email,password_hash,role,language,theme) VALUES (?, ?, ?, 'student', ?, ?)").run(
+      name.trim(), email.trim().toLowerCase(), hashPassword(password),
+      ["en","om","am"].includes(language) ? language : "en",
+      ["light","dark","system"].includes(theme) ? theme : "system"
+    );
+    const token = crypto.randomBytes(24).toString("hex");
+    const session = { id: result.lastInsertRowid, name: name.trim(), role: "student", email: email.trim().toLowerCase(), language: language || "en", theme: theme || "system", expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
+    sessions.set(token, session);
+    res.status(201).json({ token, user: session });
+  } catch (error) {
+    if (String(error).includes("UNIQUE")) return res.status(409).json({ error: "An account already exists with this email" });
+    throw error;
+  }
+});
+
+app.put("/api/account/preferences", requireSession, (req, res) => {
+  const language = ["en","om","am"].includes(req.body.language) ? req.body.language : null;
+  const theme = ["light","dark","system"].includes(req.body.theme) ? req.body.theme : null;
+  if (!language && !theme) return res.status(400).json({ error: "No valid preference supplied" });
+  if (language) db.prepare("UPDATE users SET language = ? WHERE id = ?").run(language, req.user.id);
+  if (theme) db.prepare("UPDATE users SET theme = ? WHERE id = ?").run(theme, req.user.id);
+  if (language) req.user.language = language;
+  if (theme) req.user.theme = theme;
+  res.json({ user: req.user });
+});
 
 app.post("/api/resources", requireAdmin, (req, res) => {
   const fields = ["title","author","abstract","year","subject","department","type","language","collection_id","keywords","identifier","access_level"];
