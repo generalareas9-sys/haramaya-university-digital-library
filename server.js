@@ -18,8 +18,7 @@ db.exec(`
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK(role IN ('student','staff','researcher','admin')),
-    language TEXT NOT NULL DEFAULT 'en',
-    theme TEXT NOT NULL DEFAULT 'system'
+    language TEXT NOT NULL DEFAULT 'en'
   );
   CREATE TABLE IF NOT EXISTS collections (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,7 +44,6 @@ db.exec(`
 `);
 
 try { db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'"); } catch {}
-try { db.exec("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'system'"); } catch {}
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -95,12 +93,18 @@ if (!collectionCount) {
 
 const userCount = db.prepare("SELECT COUNT(*) AS count FROM users").get().count;
 if (!userCount) {
-  db.prepare("INSERT INTO users (name,email,password_hash,role) VALUES (?, ?, ?, ?)").run(
-    "Library Administrator",
-    "admin@haramaya.edu.et",
-    hashPassword("admin123"),
-    "admin"
-  );
+  const adminEmail = process.env.HUL_ADMIN_EMAIL?.trim();
+  const adminPassword = process.env.HUL_ADMIN_PASSWORD;
+  if (adminEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail) && adminPassword?.length >= 12) {
+    db.prepare("INSERT INTO users (name,email,password_hash,role) VALUES (?, ?, ?, ?)").run(
+      "Library Administrator",
+      adminEmail.toLowerCase(),
+      hashPassword(adminPassword),
+      "admin"
+    );
+  } else {
+    console.warn("No administrator seeded. Configure HUL_ADMIN_EMAIL and HUL_ADMIN_PASSWORD (at least 12 characters) before first startup.");
+  }
 }
 
 const sessions = new Map();
@@ -124,7 +128,7 @@ app.get("/api/collections", (req, res) => {
 });
 
 app.get("/api/resources", (req, res) => {
-  const { q = "", subject = "", author = "", department = "", type = "", year = "", collection = "", sort = "newest", page = "1", limit = "6" } = req.query;
+  const { q = "", subject = "", author = "", department = "", type = "", year = "", collection = "", language = "", sort = "newest", page = "1", limit = "6" } = req.query;
   const clauses = [];
   const params = [];
   if (q) {
@@ -138,6 +142,7 @@ app.get("/api/resources", (req, res) => {
   if (type) { clauses.push("type = ?"); params.push(type); }
   if (year) { clauses.push("year = ?"); params.push(Number(year)); }
   if (collection) { clauses.push("collection_id = ?"); params.push(Number(collection)); }
+  if (language) { clauses.push("language = ?"); params.push(language); }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const order = sort === "oldest" ? "year ASC" : sort === "title" ? "title ASC" : "year DESC, title ASC";
   const pageNumber = Math.max(1, Number(page));
@@ -171,7 +176,7 @@ app.post("/api/auth/login", (req, res) => {
     db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), user.id);
   }
   const token = crypto.randomBytes(24).toString("hex");
-  const session = { id: user.id, name: user.name, role: user.role, email: user.email, language: user.language || "en", theme: user.theme || "system", expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
+  const session = { id: user.id, name: user.name, role: user.role, email: user.email, language: user.language || "en", expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
   sessions.set(token, session);
   res.json({ token, user: session });
 });
@@ -208,18 +213,17 @@ app.get("/api/auth/me", requireSession, (req, res) => {
 });
 
 app.post("/api/auth/register", (req, res) => {
-  const { name = "", email = "", password = "", language = "en", theme = "system" } = req.body;
+  const { name = "", email = "", password = "", language = "en" } = req.body;
   if (name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
     return res.status(400).json({ error: "Name, valid email, and an 8-character password are required" });
   }
   try {
-    const result = db.prepare("INSERT INTO users (name,email,password_hash,role,language,theme) VALUES (?, ?, ?, 'student', ?, ?)").run(
+    const result = db.prepare("INSERT INTO users (name,email,password_hash,role,language) VALUES (?, ?, ?, 'student', ?)").run(
       name.trim(), email.trim().toLowerCase(), hashPassword(password),
-      ["en","om","am"].includes(language) ? language : "en",
-      ["light","dark","system"].includes(theme) ? theme : "system"
+      ["en","om","am"].includes(language) ? language : "en"
     );
     const token = crypto.randomBytes(24).toString("hex");
-    const session = { id: result.lastInsertRowid, name: name.trim(), role: "student", email: email.trim().toLowerCase(), language: language || "en", theme: theme || "system", expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
+    const session = { id: result.lastInsertRowid, name: name.trim(), role: "student", email: email.trim().toLowerCase(), language: ["en","om","am"].includes(language) ? language : "en", expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
     sessions.set(token, session);
     res.status(201).json({ token, user: session });
   } catch (error) {
@@ -230,12 +234,9 @@ app.post("/api/auth/register", (req, res) => {
 
 app.put("/api/account/preferences", requireSession, (req, res) => {
   const language = ["en","om","am"].includes(req.body.language) ? req.body.language : null;
-  const theme = ["light","dark","system"].includes(req.body.theme) ? req.body.theme : null;
-  if (!language && !theme) return res.status(400).json({ error: "No valid preference supplied" });
+  if (!language) return res.status(400).json({ error: "No valid preference supplied" });
   if (language) db.prepare("UPDATE users SET language = ? WHERE id = ?").run(language, req.user.id);
-  if (theme) db.prepare("UPDATE users SET theme = ? WHERE id = ?").run(theme, req.user.id);
-  if (language) req.user.language = language;
-  if (theme) req.user.theme = theme;
+  req.user.language = language;
   res.json({ user: req.user });
 });
 
