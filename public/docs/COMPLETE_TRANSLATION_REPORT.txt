@@ -1,55 +1,29 @@
-COMPLETE MULTILINGUAL TRANSLATION REPORT
+COMPLETE MULTILINGUAL IMPLEMENTATION REPORT
 
-Language coverage table
-Language | Required coverage | Browser dictionary coverage | Missing keys
-English | 100% | 300/300 | None
-Afaan Oromo | 100% | 300/300 | None
-Amharic | 100% | 300/300 | None
+Coverage table
+Language | Interface dictionaries | Translation keys present | Missing/empty keys | Key coverage
+English | public/js/translations/en.js | 299/299 | 0 | 100%
+Afaan Oromo | public/js/translations/om.js | 299/299 | 0 | 100%
+Amharic | public/js/translations/am.js | 299/299 | 0 | 100%
 
-Pages inspected
-- Homepage
-- Main header and navigation dropdown
-- Browse/search page
-- Search filters
-- Search results
-- Resource detail page
-- Communities and collections
-- About and Help
-- Authentication login and registration dialogs
-- Administrator dashboard
-- Administrator resource forms
-- Footer
-- Mobile navigation controls
+Verification evidence
+- npm test: dictionary parity, duplicate declarations, non-empty string values, literal frontend key references, and language-controller state tests.
+- Browser checks: homepage switching, refresh/navigation persistence, browse page, About, Help, resource details, and administrator dashboard in English, Afaan Oromo, and Amharic.
+- Authenticated language preference persisted across refresh. Logout cleared the local auth state and retained the selected language.
+- Search results labels, combined filters, and dynamic category/resource metadata labels were inspected.
 
-Dynamic elements
-- Resource types
-- Subjects
-- Departments
-- Languages
-- Collection names
-- Access states
-- Result sorting labels
-- Search result counts
-- Empty states
-- Validation/API errors
-- Success notifications
-- Administrator action labels
-- Related resources
+Dynamic academic content
+Resource titles, author names, abstracts, identifiers, and other source metadata are intentionally preserved as stored. Only known category and metadata values have translated display labels. There are no attached academic documents to translate or download.
 
-Architecture
-- Central dictionaries: public/js/translations/en.js, om.js, am.js
-- Language controller: public/js/language.js
-- Persistent preference: localStorage hul-language
-- Runtime coverage function: HULI18n.coverage()
-- Dynamic metadata translation: translateValue() and translateMetadata()
+Hardcoded text and audit limits
+- Corrected the mobile-filter label, main-navigation accessible name, and dialog-close accessible name to use translation keys.
+- Removed stale theme-language keys and the non-loaded theme controller; no theme switch is present in the interface.
+- The static test validates every literal t("key") call and data-i18n attribute found in public/app.js and public/index.html. Dynamic runtime strings and every possible UI state are not exhaustively identified by this test.
+- Runtime coverage confirms dictionary completeness, not translation quality or complete absence of every hardcoded text node.
 
-Verified
-- English, Afaan Oromo and Amharic dictionaries contain the same 300 required keys.
-- Language switching updates header, navigation, browse labels, filters, resource metadata labels, footer and page content.
-- Academic titles and author names remain unchanged as source metadata.
-- Language preference persists through localStorage and refresh.
-- The theme switch has been removed.
-- The light appearance remains the default.
+Remaining localization work
+- Request fluent Afaan Oromo and Amharic reviewers to assess grammar, spelling, and academic terminology.
+- Manually review every validation, notification, mobile, and administrator form state before claiming that every interface state has been translated.
+- Keep original academic metadata unchanged unless verified translations are provided.
 
-Known limitation
-- Verified academic titles and author names remain in their source language because verified translations were not supplied.
+See public/docs/translation-coverage.txt for the concise coverage summary and its limitations.
