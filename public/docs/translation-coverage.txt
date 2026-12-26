@@ -1,0 +1,14 @@
+MULTILINGUAL COVERAGE REPORT
+
+English, Afaan Oromo and Amharic dictionaries are loaded through centralized translation modules.
+
+Use browser console:
+  HULI18n.coverage()
+
+Coverage status:
+- English: baseline dictionary.
+- Afaan Oromo: complete for all baseline keys in the translation module.
+- Amharic: complete for all baseline keys in the translation module.
+- Missing translations: none in the baseline key set.
+
+The centralized fallback is English, but missing keys are also reported through HULI18n.coverage().
