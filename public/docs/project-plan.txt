@@ -1,100 +1,124 @@
 HARAMAYA UNIVERSITY DIGITAL LIBRARY
 INFORMATION ARCHITECTURE PROJECT PLAN
 
-1. PROJECT INTRODUCTION
-The project demonstrates how a digital library can organize, label, navigate, search, present, and maintain academic information.
+PROJECT STATUS
+This is an academic demonstration prototype, not an official Haramaya University service. The database contains sample records. No usability sessions with real participants are claimed in this plan.
 
-2. INFORMATION PROBLEMS AND SOLUTIONS
-- Discovery problem: related resources are difficult to find. Solution: prominent search and subject shortcuts.
-- Classification problem: inconsistent document categories. Solution: collections and controlled document types.
-- Navigation problem: users lose context. Solution: persistent navigation and breadcrumbs.
-- Search problem: broad information is hard to retrieve. Solution: metadata search and combined filters.
-- Presentation problem: metadata is fragmented. Solution: consistent resource-detail pages.
-- Maintenance problem: collections become inconsistent. Solution: administrator CRUD and relational data.
+1. PROJECT GOALS
+- Make sample academic resources easier to find and understand.
+- Provide consistent resource metadata and understandable categories.
+- Support search, combined filters, sorting, and navigation to resource details.
+- Provide an accessible, responsive interface in English, Afaan Oromo, and Amharic.
+- Give authorized administrators tools to maintain resource records.
+
+2. INFORMATION PROBLEMS, SOLUTIONS, AND EVIDENCE
+1. Discovery: users may not know where a resource is. The homepage search, browse page, and subject shortcuts provide entry points. Evidence: public/app.js renderHome() and renderBrowse(); GET /api/resources.
+2. Classification: inconsistent resource groupings make browsing difficult. Six named collections and a controlled document-type list are used. Evidence: GET /api/collections; server.js seed data and resource type options.
+3. Navigation: users can lose their location while moving between lists and details. Persistent header links, collection actions, and breadcrumbs on browse, collection, and resource pages provide return paths. Evidence: public/index.html and public/app.js.
+4. Search: users need to combine keywords with metadata. The API searches title, author, subject, keywords, and abstract, and accepts independent filters. Evidence: GET /api/resources implementation in server.js.
+5. Presentation: users need to compare academic records. Resource rows and detail pages show a consistent title, author, year, subject, type, and detailed metadata. Evidence: public/app.js resourceRow() and renderResource().
+6. Maintenance: inaccurate or obsolete records need authorized changes. The administrator API supports create, update, and delete operations with server-side role checks. Evidence: POST/PUT/DELETE /api/resources in server.js.
+
+These are design problems and prototype solutions. No user study has yet measured whether the solutions improve task success.
 
 3. USER GROUPS
-Students: find learning and research materials.
-Lecturers: locate publications and support teaching.
-Researchers: find previous studies and filter evidence.
+- Students: seek course materials, theses, articles, and subject-specific resources; commonly browse, search, filter, and inspect metadata.
+- Lecturers and academic staff: locate research and teaching materials, find work by author or department, and identify publication details.
+- Researchers: discover related studies, filter by author, subject, year, type, language, or collection, and inspect identifiers and abstracts.
+- Library administrators: maintain sample resource metadata and collection associations through role-protected tools. Administrators are maintainers, not one of the three primary research user groups.
 
 4. COMMON USER TASKS
-Search titles and keywords; browse collections; filter by subject, type, and year; open resource metadata; identify authors; and request restricted access.
+- Search for a title, author, subject, keyword, or abstract phrase.
+- Browse a collection or subject.
+- Find a thesis or a resource by author.
+- Combine filters such as subject, year, language, and collection.
+- Sort and paginate results.
+- Open a resource and identify its author, subject, year, type, and access status.
+- As an administrator, add, edit, or delete a resource.
 
-5. CLASSIFICATION HIERARCHY
+5. CONTENT INVENTORY AND METADATA
+The current demonstration database contains seven sample resources and six collections. Resource metadata fields are title, author, abstract, year, subject, department, document type, language, collection, keywords, identifier, and access level. Resource titles, author names, abstracts, identifiers, and publication metadata are source content and are not automatically translated. The current prototype does not store attached document files or provide real document downloads.
+
+6. CATEGORIES AND CLASSIFICATION
+The current application uses six flat collections, not a nested community/subcollection database:
+
 Digital Library
-- Academic Publications
-  - Journal Articles
-  - Research Papers
-  - Conference Papers
+- Haramaya University Institutional Repository (currently no sample resource assigned)
+- Research Publications & Articles
+  - Article
+  - Research Paper
+  - Research Report
 - Theses and Dissertations
-  - Undergraduate Research
-  - Master's Theses
-  - Doctoral Dissertations
-- Books and Learning Resources
-  - Books
-  - Book Chapters
-  - Learning Materials
+  - Thesis
+- Books and Book Chapters
+  - Book Chapter
 - Conferences and Seminars
-- Institutional Resources
+  - Conference Paper
 - Other Academic Resources
+  - Research Report
 
-6. ORGANIZATION SCHEMES
-Hierarchy: collections and categories.
-Subject: discipline discovery.
-Chronological: date sorting.
-Alphabetical: author/title presentation.
-Task: search, browse, and access actions.
+Subjects (including Agriculture, Education, Business & Economics, and Computer Science in the current sample records) are a separate browse facet, not child collections. The interface offers Health Sciences as a subject option, but the current sample data has no Health Sciences record. The classifications are useful for this prototype but do not implement a full nested institutional taxonomy.
 
-7. MAIN NAVIGATION AND SITEMAP
-Home
-- Browse Resources
-- Communities and Collections
-- Search Results
-- Resource Details
-- About
-- Help
-- Sign in
-- Administration
+7. ORGANIZATION SCHEMES
+- Subject-based: subject shortcuts and subject filter.
+- Chronological: publication-year filter and newest/oldest sort.
+- Alphabetical: title A-Z sort.
+- Task-based: homepage search, browse, open a record, and administrator maintenance.
+- Hierarchical: collections contain document types conceptually, but the database stores flat collections with a resource-to-collection relationship. Nested categories are not implemented.
 
-8. SEARCH AND FILTERS
-Search indexes title, author, subject, keywords, abstract, department, document type, and collection context. Filters use category, subject, type, department, year, language, and collection where represented.
+8. LABELING AND NAVIGATION
+Main header: Home, Browse, Communities & Collections, About, Help, language selector, and sign-in/profile action. Authorized administrators open Administration from the profile menu. Resource details and search results are opened from browse and collection actions.
 
-9. METADATA
-Title, author, abstract, publication year, subject, department, document type, language, collection, keywords, identifier, access level, and file status.
+Sitemap:
+Home (/)
+- Browse Resources (/browse; query and filter parameters remain on this route)
+  - Search Results (/browse?q=...)
+  - Resource Details (/resource/:id)
+- Communities & Collections (/collections)
+  - Browse a selected collection (/browse?collection=:id)
+  - Resource Details (/resource/:id)
+- About (/about)
+- Help (/help)
+- Sign in / Create account (header modal)
+- Profile (header modal)
+  - Administration (/admin; administrator role required by the API)
+
+Breadcrumbs are present on browse, collections, and resource details; About, Help, Home, and Administration do not use breadcrumbs.
+
+9. SEARCH AND FILTERING
+The keyword query searches title, author, subject, keywords, and abstract. Separate filters support author, subject, department, document type, publication year, collection, and resource language. Filters combine with AND semantics. Results support newest, oldest, and title A-Z sorting plus pagination. No-results state offers guidance. Collection, subject, and type options use the labels available to the prototype; the sample data may produce empty categories.
 
 10. IA STRATEGY
-Goals: improve findability and access.
-Users: students, staff, and researchers.
-Content: demonstration academic resources.
-Navigation: clear persistent labels and breadcrumb context.
-Maintenance: controlled collection relationships and administrator tools.
+Goals: improve findability, metadata comprehension, and access to sample academic records.
+Users: students, lecturers/academic staff, researchers, and administrators as maintainers.
+Content: sample resources and collection descriptions; no verified institutional content or files are claimed.
+Metadata: use the field set in section 5; preserve source titles and names.
+Organization: flat collections, document types, subjects, years, and task shortcuts as described in sections 6–7.
+Labels: use consistent page names and resource metadata labels; provide three interface languages.
+Navigation: persistent header, collection actions, resource links, and contextual breadcrumbs.
+Search: combine metadata keyword search with author, subject, department, type, year, collection, and language filters.
+Maintenance: administrators manage resource records. Collection taxonomy and translation dictionaries are maintained in code; no admin translation editor exists. Back up the SQLite database before maintenance.
+Accessibility: use semantic landmarks, skip link, labels, keyboard focus visibility, responsive layouts, and reduced-motion support. Automated assistive-technology and contrast evaluation remains outstanding.
+Evaluation: perform the six tasks in testing-tasks.txt with at least five real participants and record only observed results in testing-record.csv.
 
 11. USER TESTING PLAN
-Recruit at least five people from different user groups. Do not report planned testing as completed testing.
+Recruit at least five real participants representing students, lecturers/academic staff, and researchers. Obtain consent, explain that the records are samples, and ask participants to think aloud. Do not collect unnecessary personal information. Record participant ID, user group, date, assigned task, completion, ease score, difficulties, feedback, and proposed improvement.
 
-TASKS
-1. Find an Agriculture publication.
-2. Browse Theses and Dissertations.
-3. Find a resource by author.
-4. Filter search results by 2024.
-5. Open a record and identify author, subject, year, and type.
-6. Navigate to Communities and Collections.
+STATUS: PENDING USER TESTING. No participant identities, dates, observations, or outcomes have been fabricated. The blank template is public/docs/testing-record.csv.
 
-TEST RECORD TEMPLATE
-Tester ID | User Group | Date | Task | Completed | Ease (1-5) | Difficulties | Feedback | Recommendation
+12. PRACTICAL TEST TASKS
+See public/docs/testing-tasks.txt for task instructions and success criteria. Six tasks are provided, exceeding the five-task minimum.
 
-12. REQUIREMENTS TRACEABILITY
-1 Problems and solutions: project-plan.txt
-2 User groups: project-plan.txt and About page
-3 Common tasks: project-plan.txt and Help page
-4 Categories: database collections and project-plan.txt
-5 Hierarchy: project-plan.txt
-6 Schemes: project-plan.txt and implemented sorting/filtering
-7 Navigation: website header
-8 Sitemap: project-plan.txt and routes
-9 Search: homepage and browse API
-10 Filters: browse sidebar
-11 IA strategy: project-plan.txt and About page
-12 Wireframes: public/docs/wireframes/
-13 Testing participants: testing template; not pre-filled
-14 Testing tasks: project-plan.txt and About page
+13. WIREFRAMES AND EVIDENCE
+- Homepage: public/docs/wireframes/homepage.svg
+- Communities and Collections: public/docs/wireframes/collections.svg
+- Search Results: public/docs/wireframes/search-results.svg
+- Homepage screenshot: public/docs/screenshots/homepage.png
+- Technology diagram: public/docs/architecture/technology-stack.svg
+
+14. IMPLEMENTATION AND VERIFICATION EVIDENCE
+- Application: server.js, public/index.html, public/app.js, public/styles.css
+- Translation dictionaries and controller: public/js/translations/ and public/js/language.js
+- API and feature checks: public/docs/FEATURE_IMPLEMENTATION_REPORT.txt
+- Requirement-by-requirement statuses: public/docs/requirements-traceability.csv
+- Final evaluation and limitations: public/docs/FINAL_PROJECT_EVALUATION_REPORT.md
