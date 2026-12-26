@@ -9,6 +9,6 @@ Coverage status:
 - English: baseline dictionary.
 - Afaan Oromo: complete for all baseline keys in the translation module.
 - Amharic: complete for all baseline keys in the translation module.
-- Missing translations: none in the baseline key set.
+- Missing translations: no missing keys detected in browser verification.
 
 The centralized fallback is English, but missing keys are also reported through HULI18n.coverage().
