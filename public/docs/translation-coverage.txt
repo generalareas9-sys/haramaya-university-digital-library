@@ -5,11 +5,11 @@ Languages: English (en), Afaan Oromo (om), Amharic (am)
 
 Automated dictionary coverage
 Language | Unique required keys | Non-empty translations | Missing / empty | Coverage
-English | 302 | 302 | 0 | 100% of dictionary keys
-Afaan Oromo | 302 | 302 | 0 | 100% of dictionary keys
-Amharic | 302 | 302 | 0 | 100% of dictionary keys
+English | 364 | 364 | 0 | 100% of dictionary keys
+Afaan Oromo | 364 | 364 | 0 | 100% of dictionary keys
+Amharic | 364 | 364 | 0 | 100% of dictionary keys
 
-The Node test suite checks identical key sets, duplicate declarations, non-empty values, and literal translation references in public/app.js and public/index.html. The additional keys label the new top-level collection and the parent/child assignment validation. Runtime HULI18n.coverage() reports missing keys by language. The test does not prove that every possible dynamic or hardcoded text node has been localized.
+The Node test suite checks identical key sets, duplicate declarations, non-empty values, and literal translation references in public/app.js and public/index.html. The additional keys cover personalized portals, account settings, library actions, administrator collection/user management, and their API errors. Runtime HULI18n.coverage() reports missing keys by language. The test does not prove that every possible dynamic or hardcoded text node has been localized.
 
 Browser verification performed on an isolated local database
 - Home page language switching and language-selector indicator: English, Afaan Oromo, and Amharic.
@@ -18,6 +18,8 @@ Browser verification performed on an isolated local database
 - Administrator dashboard and profile button rendered in all three languages.
 - Authenticated language preference persisted across refresh.
 - Logout cleared authentication state and preserved the selected language.
+- The new member library experience rendered in English, Afaan Oromo, and Amharic; the administrator resource/collection/user screens rendered in Afaan Oromo and Amharic and preserved the selection after refresh.
+- Added user-library and administrator management labels are structurally present in all three dictionaries (364 keys per language).
 - Resource titles, author names, abstracts, identifiers, and source metadata stayed in their original content language.
 
 Known localization limits
