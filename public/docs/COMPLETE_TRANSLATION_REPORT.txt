@@ -2,9 +2,9 @@ COMPLETE MULTILINGUAL IMPLEMENTATION REPORT
 
 Coverage table
 Language | Interface dictionaries | Translation keys present | Missing/empty keys | Key coverage
-English | public/js/translations/en.js | 302/302 | 0 | 100%
-Afaan Oromo | public/js/translations/om.js | 302/302 | 0 | 100%
-Amharic | public/js/translations/am.js | 302/302 | 0 | 100%
+English | public/js/translations/en.js | 364/364 | 0 | 100%
+Afaan Oromo | public/js/translations/om.js | 364/364 | 0 | 100%
+Amharic | public/js/translations/am.js | 364/364 | 0 | 100%
 
 Verification evidence
 - npm test: dictionary parity, duplicate declarations, non-empty string values, literal frontend key references, and language-controller state tests.
@@ -12,6 +12,7 @@ Verification evidence
 - Authenticated language preference persisted across refresh. Logout cleared the local auth state and retained the selected language.
 - Search results labels, combined filters, and dynamic category/resource metadata labels were inspected.
 - Added translated labels for the new top-level Digital Library category and parent-category validation. The collection hierarchy is displayed with translated labels, and resource metadata shows its collection path.
+- Added translations for personalized user portals, saved/recent sections, account settings, collection/user administration, and related server errors in all three dictionaries.
 - Changed the detail-page date label to publication year for consistency with the stored year value.
 
 Dynamic academic content
