@@ -1,4 +1,13 @@
-const appState = { auth: JSON.parse(localStorage.getItem("hul-auth") || "null") };
+function readStoredAuth() {
+  try {
+    const stored = JSON.parse(localStorage.getItem("hul-auth") || "null");
+    return stored?.token && stored?.user ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+const appState = { auth: readStoredAuth() };
 const main = document.querySelector("#main-content");
 const modal = document.querySelector("#modal-backdrop");
 const modalContent = document.querySelector("#modal-content");
@@ -104,6 +113,11 @@ async function api(path, options = {}) {
   const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({ error: "Request failed" }));
+    if (response.status === 401 && appState.auth) {
+      appState.auth = null;
+      localStorage.removeItem("hul-auth");
+      updateAuthButton();
+    }
     const apiKeys = {
       "Invalid email or password":"api.invalidLogin",
       "Authentication required":"api.authRequired",
@@ -114,6 +128,13 @@ async function api(path, options = {}) {
       "Name, valid email, and an 8-character password are required":"api.registerValidation",
       "An account already exists with this email":"api.emailExists",
       "Collection must be an assignable leaf category":"api.invalidCollection",
+      "Collection name and description are required":"api.collectionRequired",
+      "Choose an existing parent collection":"api.parentMissing",
+      "A collection cannot be placed inside its own branch":"api.collectionCycle",
+      "Choose a supported non-administrator account type":"api.invalidAccountRole",
+      "The library root collection cannot be edited":"api.rootCollection",
+      "The library root collection cannot be deleted":"api.rootCollection",
+      "A collection must have no children or resources before deletion":"api.collectionNotEmpty",
       "Request failed":"api.requestFailed"
     };
     throw new Error(apiKeys[body.error] ? t(apiKeys[body.error]) : t("api.requestFailed"));
@@ -142,7 +163,7 @@ function navigate(path) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function resourceCard(resource) {
+function resourceCard(resource, saved = false) {
   resource = translateMetadata(resource);
   return `<article class="resource-card reveal-card">
     <div class="resource-card-top">
@@ -152,16 +173,20 @@ function resourceCard(resource) {
     <h3><button class="text-button" data-resource="${resource.id}">${escapeHtml(resource.title)}</button></h3>
     <p class="resource-author"><span aria-hidden="true">◉</span> ${escapeHtml(resource.author)}</p>
     <p>${escapeHtml(resource.abstract.slice(0, 118))}${resource.abstract.length > 118 ? "…" : ""}</p>
-    <button class="card-action" data-resource="${resource.id}">${t("resource.open")} <span aria-hidden="true">→</span></button>
+    <div class="resource-card-actions">
+      <button class="card-action" data-resource="${resource.id}">${t("resource.open")} <span aria-hidden="true">→</span></button>
+      ${appState.auth ? `<button class="bookmark-action" data-bookmark="${resource.id}" data-saved="${saved}" aria-label="${t(saved ? "library.remove" : "library.save")}">${saved ? "★" : "☆"} ${t(saved ? "library.remove" : "library.save")}</button>` : ""}
+    </div>
   </article>`;
 }
 
 async function renderHome() {
-  const [stats, collections, result, popular] = await Promise.all([
+  if (appState.auth?.user?.role === "admin") return renderAdmin();
+  if (appState.auth) return renderPersonalHome();
+  const [stats, collections, result] = await Promise.all([
     api("/api/stats"),
     api("/api/collections"),
-    api("/api/resources?limit=3"),
-    api("/api/resources?sort=newest&limit=6")
+    api("/api/resources?sort=added&limit=3")
   ]);
   main.innerHTML = `
     <section class="hero">
@@ -179,6 +204,7 @@ async function renderHome() {
         <div class="hero-actions">
           <button class="hero-primary" data-route="/browse">${t("hero.primary")} <span>→</span></button>
           <button class="hero-secondary" data-route="/collections">${t("hero.secondary")}</button>
+          <button class="hero-secondary" id="home-register">${t("auth.register")}</button>
         </div>
       </div>
     </section>
@@ -215,12 +241,6 @@ async function renderHome() {
         </div>
         <div class="resource-grid">${result.rows.map(resourceCard).join("")}</div>
       </section>
-      <section class="home-section popular-section reveal-section">
-        <div class="section-heading">
-          <div><span class="eyebrow">${t("common.viewAll")}</span><h2>${t("sections.popular")}</h2></div>
-        </div>
-        <div class="resource-list popular-list">${popular.rows.map(resourceRow).join("")}</div>
-      </section>
       <section class="about-banner reveal-section">
         <div>
           <span class="eyebrow">${t("nav.about")}</span>
@@ -241,6 +261,138 @@ async function renderHome() {
     event.preventDefault();
     navigate(`/browse?q=${encodeURIComponent(new FormData(event.currentTarget).get("q"))}`);
   });
+  document.querySelector("#home-register").onclick = () => openModal(t("auth.register"), registerFormHtml());
+}
+
+function quickAction(icon, labelKey, route) {
+  return `<button class="portal-action" data-route="${route}"><span aria-hidden="true">${icon}</span><strong>${t(labelKey)}</strong><em aria-hidden="true">→</em></button>`;
+}
+
+async function renderPersonalHome() {
+  const [library, stats, collections, recent] = await Promise.all([
+    api("/api/account/library"),
+    api("/api/stats"),
+    api("/api/collections"),
+    api("/api/resources?sort=added&limit=3")
+  ]);
+  const user = appState.auth.user;
+  const savedIds = new Set(library.bookmarks.map((resource) => resource.id));
+  main.innerHTML = `
+    <section class="portal-welcome">
+      <div class="portal-welcome-inner">
+        <span class="eyebrow">${t("library.portal")}</span>
+        <h1>${t("library.welcome", { name: escapeHtml(user.name) })}</h1>
+        <p>${t("library.welcomeText")}</p>
+        <form class="search-box" id="home-search">
+          <span class="search-symbol" aria-hidden="true">⌕</span>
+          <input name="q" aria-label="${t("nav.search")}" placeholder="${t("search.placeholder")}">
+          <button type="submit"><span>${t("search.submit")}</span><span aria-hidden="true">→</span></button>
+        </form>
+      </div>
+    </section>
+    <div class="container portal-container">
+      <section class="portal-actions" aria-label="${t("library.quickActions")}">
+        ${quickAction("⌕", "library.search", "/browse")}
+        ${quickAction("▤", "library.browseCollections", "/collections")}
+        ${quickAction("🎓", "library.exploreTheses", "/browse?type=Thesis")}
+        ${quickAction("⚙", "account.settings", "/profile")}
+      </section>
+      <section class="portal-summary">
+        <div><strong>${library.bookmarks.length}</strong><span>${t("library.saved")}</span></div>
+        <div><strong>${library.recently_viewed.length}</strong><span>${t("library.recentlyViewed")}</span></div>
+        <div><strong>${stats.resources}</strong><span>${t("admin.resources")}</span></div>
+        <div><strong>${stats.collections}</strong><span>${t("admin.collections")}</span></div>
+      </section>
+      <section class="home-section">
+        <div class="section-heading"><div><span class="eyebrow">${t("library.personal")}</span><h2>${t("library.saved")}</h2></div><button class="text-button" data-route="/library">${t("common.viewAll")} →</button></div>
+        ${library.bookmarks.length
+          ? `<div class="resource-grid">${library.bookmarks.slice(0,3).map((resource) => resourceCard(resource, true)).join("")}</div>`
+          : `<div class="portal-empty"><h3>${t("library.emptySavedTitle")}</h3><p>${t("library.emptySavedText")}</p><button class="primary-button" data-route="/browse">${t("library.discover")} →</button></div>`}
+      </section>
+      <section class="home-section">
+        <div class="section-heading"><div><span class="eyebrow">${t("library.personal")}</span><h2>${t("library.recentlyViewed")}</h2></div><button class="text-button" data-route="/library">${t("common.viewAll")} →</button></div>
+        ${library.recently_viewed.length
+          ? `<div class="resource-grid">${library.recently_viewed.slice(0,3).map((resource) => resourceCard(resource, savedIds.has(resource.id))).join("")}</div>`
+          : `<div class="portal-empty"><h3>${t("library.emptyRecentTitle")}</h3><p>${t("library.emptyRecentText")}</p><button class="primary-button" data-route="/browse">${t("library.discover")} →</button></div>`}
+      </section>
+      <section class="home-section">
+        <div class="section-heading"><div><span class="eyebrow">${t("library.discover")}</span><h2>${t("sections.recent")}</h2></div><button class="text-button" data-route="/browse">${t("common.viewAll")} →</button></div>
+        <div class="resource-grid">${recent.rows.map((resource) => resourceCard(resource, savedIds.has(resource.id))).join("")}</div>
+      </section>
+      <section class="home-section">
+        <div class="section-heading"><div><span class="eyebrow">${t("library.discover")}</span><h2>${t("library.browsePopularCollections")}</h2></div><button class="text-button" data-route="/collections">${t("common.viewAll")} →</button></div>
+        <div class="collection-grid">${collections.slice().sort((a,b) => b.total_resource_count - a.total_resource_count).slice(0,3).map((collection) => `<article class="collection-card"><div class="icon">▤</div><h3>${escapeHtml(translateValue("collection", collection.name))}</h3><p>${collection.total_resource_count} ${t("common.resources")}</p><button class="collection-link" data-collection="${collection.id}">${t("common.browse")} →</button></article>`).join("")}</div>
+      </section>
+    </div>`;
+  bindPageEvents();
+  document.querySelector("#home-search").onsubmit = (event) => {
+    event.preventDefault();
+    navigate(`/browse?q=${encodeURIComponent(new FormData(event.currentTarget).get("q"))}`);
+  };
+}
+
+async function renderLibrary() {
+  if (!appState.auth) {
+    main.innerHTML = `<div class="container empty-state"><h2>${t("library.signInTitle")}</h2><p>${t("library.signInText")}</p><button class="primary-button" id="library-login">${t("auth.login")}</button></div>`;
+    document.querySelector("#library-login").onclick = () => openModal(t("auth.login"), loginFormHtml());
+    return;
+  }
+  const library = await api("/api/account/library");
+  const savedIds = new Set(library.bookmarks.map((resource) => resource.id));
+  main.innerHTML = `
+    ${pageBanner(t("library.title"), t("library.description"))}
+    <div class="container">
+      ${breadcrumbs([{label:t("nav.home"),route:"/"},{label:t("library.title"),route:"/library"}])}
+      <section class="home-section">
+        <div class="section-heading"><div><span class="eyebrow">${t("library.personal")}</span><h2>${t("library.saved")}</h2></div></div>
+        ${library.bookmarks.length
+          ? `<div class="resource-grid">${library.bookmarks.map((resource) => resourceCard(resource, true)).join("")}</div>`
+          : `<div class="portal-empty"><h3>${t("library.emptySavedTitle")}</h3><p>${t("library.emptySavedText")}</p><button class="primary-button" data-route="/browse">${t("library.discover")} →</button></div>`}
+      </section>
+      <section class="home-section">
+        <div class="section-heading"><div><span class="eyebrow">${t("library.personal")}</span><h2>${t("library.recentlyViewed")}</h2></div></div>
+        ${library.recently_viewed.length
+          ? `<div class="resource-grid">${library.recently_viewed.map((resource) => resourceCard(resource, savedIds.has(resource.id))).join("")}</div>`
+          : `<div class="portal-empty"><h3>${t("library.emptyRecentTitle")}</h3><p>${t("library.emptyRecentText")}</p><button class="primary-button" data-route="/browse">${t("library.discover")} →</button></div>`}
+      </section>
+    </div>`;
+  bindPageEvents();
+}
+
+function renderProfile() {
+  if (!appState.auth) {
+    main.innerHTML = `<div class="container empty-state"><h2>${t("library.signInTitle")}</h2><p>${t("library.signInText")}</p><button class="primary-button" id="profile-login">${t("auth.login")}</button></div>`;
+    document.querySelector("#profile-login").onclick = () => openModal(t("auth.login"), loginFormHtml());
+    return;
+  }
+  const user = appState.auth.user;
+  main.innerHTML = `
+    ${pageBanner(t("account.profile"), t("account.profileDescription"))}
+    <div class="container">
+      ${breadcrumbs([{label:t("nav.home"),route:"/"},{label:t("account.profile"),route:"/profile"}])}
+      <section class="profile-card">
+        <div class="profile-avatar" aria-hidden="true">${escapeHtml(user.name.charAt(0).toUpperCase())}</div>
+        <div><span class="eyebrow">${t("account.information")}</span><h2>${escapeHtml(user.name)}</h2><p>${escapeHtml(user.email)}</p></div>
+        <dl class="metadata-grid">
+          <dt>${t("account.role")}</dt><dd>${t(`account.role.${user.role}`)}</dd>
+          <dt>${t("account.language")}</dt><dd>${t(`language.${window.HULI18n.language}`)}</dd>
+        </dl>
+        <p class="profile-note">${t("account.languageHelp")}</p>
+        <div class="hero-actions"><button class="primary-button" data-route="/library">${t("library.title")}</button><button class="secondary-button" id="profile-logout">${t("auth.logout")}</button></div>
+      </section>
+    </div>`;
+  bindPageEvents();
+  document.querySelector("#profile-logout").onclick = () => confirmLogout();
+}
+
+async function toggleBookmark(resourceId, saved) {
+  try {
+    await api(`/api/account/bookmarks/${resourceId}`, { method: saved ? "DELETE" : "PUT" });
+    showToast(t(saved ? "library.removed" : "library.savedSuccess"));
+    await render();
+  } catch (error) {
+    showToast(error.message);
+  }
 }
 
 function renderCollectionTree(nodes, level = 0) {
@@ -381,6 +533,16 @@ async function renderResource(id) {
   const resource = translateMetadata(rawResource);
   const relatedResult = await api(`/api/resources?subject=${encodeURIComponent(rawResource.subject)}&limit=24`);
   const related = relatedResult.rows.filter((item) => item.id !== resource.id).slice(0,3);
+  let saved = false;
+  if (appState.auth) {
+    try {
+      await api(`/api/account/recent/${rawResource.id}`, { method: "POST", body: "{}" });
+      const library = await api("/api/account/library");
+      saved = library.bookmarks.some((item) => item.id === rawResource.id);
+    } catch (error) {
+      showToast(error.message);
+    }
+  }
   main.innerHTML = `
     <div class="container">
       ${breadcrumbs([{label:t("nav.home"),route:"/"},{label:t("browse.title"),route:"/browse"},{label:t("resource.resource"),route:"/resource/"+id}])}
@@ -402,6 +564,7 @@ async function renderResource(id) {
             <dt>${t("detail.identifier")}</dt><dd>${escapeHtml(resource.identifier || t("detail.notAssigned"))}</dd>
             <dt>${t("detail.access")}</dt><dd>${escapeHtml(resource.access_level)}</dd>
           </dl>
+          ${appState.auth ? `<button class="bookmark-action detail-bookmark" data-bookmark="${resource.id}" data-saved="${saved}" aria-label="${t(saved ? "library.remove" : "library.save")}">${saved ? "★" : "☆"} ${t(saved ? "library.remove" : "library.save")}</button>` : ""}
         </article>
         <aside class="side-card">
           <h3>${t("detail.access")}</h3>
@@ -465,19 +628,32 @@ async function renderAdmin() {
     openModal(t("admin.signIn"), loginFormHtml());
     return renderHome();
   }
-  const [stats,resources,collections,users] = await Promise.all([
-    api("/api/stats"), api("/api/resources?limit=24"), api("/api/collections"), api("/api/admin/users")
+  const [stats,resources,collections,tree,users] = await Promise.all([
+    api("/api/stats"), api("/api/resources?limit=24"), api("/api/collections"), api("/api/collections/tree"), api("/api/admin/users")
   ]);
+  const allCollections = flattenCollections(tree);
   main.innerHTML = `
-    <div class="container"><h1>${t("admin.title")}</h1>
+    <section class="admin-welcome"><div class="container"><span class="eyebrow">${t("admin.management")}</span><h1>${t("admin.welcome", { name: escapeHtml(appState.auth.user.name) })}</h1><p>${t("admin.welcomeText")}</p></div></section>
+    <div class="container admin-container">
       <div class="admin-layout">
-        <aside class="admin-nav"><button class="active">${t("admin.overview")}</button><button id="add-resource">${t("admin.addResource")}</button><button data-route="/">${t("admin.viewWebsite")}</button></aside>
+        <aside class="admin-nav"><strong>${t("admin.shortcuts")}</strong><button data-admin-target="#resources">${t("admin.manage")}</button><button data-admin-target="#collections">${t("admin.collections")}</button><button data-admin-target="#users">${t("admin.users")}</button><button id="add-resource">${t("admin.addResource")}</button><button data-route="/">${t("admin.viewWebsite")}</button></aside>
         <section>
-          <div class="stats" style="border-radius:10px;margin-bottom:16px"><div class="stats-inner" style="padding:18px"><div><strong>${stats.resources}</strong><span>${t("admin.resources")}</span></div><div><strong>${collections.length}</strong><span>${t("admin.collections")}</span></div><div><strong>${users.length}</strong><span>${t("admin.users")}</span></div></div></div>
-          <h2>${t("admin.manage")}</h2>
+          <div class="admin-summary"><div><strong>${stats.resources}</strong><span>${t("admin.resources")}</span></div><div><strong>${stats.collections}</strong><span>${t("admin.collections")}</span></div><div><strong>${users.length}</strong><span>${t("admin.users")}</span></div><div><strong>${stats.subjects}</strong><span>${t("browse.subject")}</span></div></div>
+          <section class="admin-section" id="resources"><div class="section-heading"><h2>${t("admin.manage")}</h2><button class="primary-button" id="add-resource">${t("admin.addResource")}</button></div>
           <div style="overflow:auto"><table class="admin-table"><thead><tr><th>${t("admin.titleField")}</th><th>${t("admin.authorField")}</th><th>${t("admin.yearField")}</th><th>${t("admin.actions")}</th></tr></thead><tbody>
             ${resources.rows.map(r=>`<tr><td>${escapeHtml(r.title)}</td><td>${escapeHtml(r.author)}</td><td>${r.year}</td><td><button class="text-button" data-edit-resource="${r.id}">${t("common.edit")}</button> <button class="text-button" data-delete-resource="${r.id}">${t("common.delete")}</button></td></tr>`).join("")}
           </tbody></table></div>
+          </section>
+          <section class="admin-section" id="collections"><div class="section-heading"><div><h2>${t("admin.manageCollections")}</h2><p>${t("admin.collectionHelp")}</p></div><button class="primary-button" id="add-collection">${t("admin.addCollection")}</button></div>
+            <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>${t("admin.collection")}</th><th>${t("admin.parentCollection")}</th><th>${t("admin.resources")}</th><th>${t("admin.actions")}</th></tr></thead><tbody>
+              ${collections.map((collection) => `<tr><td>${escapeHtml(translateValue("collection", collection.name))}</td><td>${escapeHtml(collection.parent_name ? translateValue("collection", collection.parent_name) : t("admin.topLevel"))}</td><td>${collection.total_resource_count}</td><td><button class="text-button" data-edit-collection="${collection.id}">${t("common.edit")}</button> <button class="text-button" data-delete-collection="${collection.id}">${t("common.delete")}</button></td></tr>`).join("")}
+            </tbody></table></div>
+          </section>
+          <section class="admin-section" id="users"><div class="section-heading"><div><h2>${t("admin.users")}</h2><p>${t("admin.userDirectory")}</p></div><button class="primary-button" id="add-user">${t("admin.addUser")}</button></div>
+            <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>${t("auth.name")}</th><th>${t("auth.email")}</th><th>${t("account.role")}</th></tr></thead><tbody>
+              ${users.map((user) => `<tr><td>${escapeHtml(user.name)}</td><td>${escapeHtml(user.email)}</td><td>${t(`account.role.${user.role}`)}</td></tr>`).join("")}
+            </tbody></table></div>
+          </section>
         </section>
       </div>
     </div>`;
@@ -489,10 +665,85 @@ async function renderAdmin() {
   });
   document.querySelectorAll("[data-delete-resource]").forEach(button => button.onclick=async()=>{
     if (!confirm(t("admin.deleteConfirm"))) return;
-    await api(`/api/resources/${button.dataset.deleteResource}`,{method:"DELETE"});
-    showToast(t("admin.deleteSuccess"));
-    render();
+    try {
+      await api(`/api/resources/${button.dataset.deleteResource}`,{method:"DELETE"});
+      showToast(t("admin.deleteSuccess"));
+      render();
+    } catch (error) { showToast(error.message); }
   });
+  document.querySelector("#add-collection").onclick = () => openCollectionForm(allCollections);
+  document.querySelectorAll("[data-edit-collection]").forEach((button) => {
+    button.onclick = () => openCollectionForm(allCollections, collections.find((item) => item.id === Number(button.dataset.editCollection)));
+  });
+  document.querySelectorAll("[data-delete-collection]").forEach((button) => {
+    button.onclick = async () => {
+      if (!confirm(t("admin.deleteCollectionConfirm"))) return;
+      try {
+        await api(`/api/admin/collections/${button.dataset.deleteCollection}`, { method: "DELETE" });
+        showToast(t("admin.collectionDeleted"));
+        render();
+      } catch (error) { showToast(error.message); }
+    };
+  });
+  document.querySelector("#add-user").onclick = openUserForm;
+  document.querySelectorAll("[data-admin-target]").forEach((button) => {
+    button.onclick = () => document.querySelector(button.dataset.adminTarget)?.scrollIntoView({ behavior: "smooth" });
+  });
+}
+
+function flattenCollections(nodes, result = []) {
+  for (const node of nodes) {
+    result.push(node);
+    flattenCollections(node.children || [], result);
+  }
+  return result;
+}
+
+function openCollectionForm(collections, collection = null) {
+  const title = collection ? t("admin.editCollection") : t("admin.addCollection");
+  const parents = collections.filter((item) => item.id !== collection?.id);
+  modalContent.innerHTML = `<h2 id="modal-title">${title}</h2><form class="auth-form" id="collection-form">
+    <label>${t("admin.collectionName")}<input name="name" required value="${escapeHtml(collection?.name || "")}"></label>
+    <label>${t("admin.collectionDescription")}<textarea name="description" rows="3" required>${escapeHtml(collection?.description || "")}</textarea></label>
+    <label>${t("admin.parentCollection")}<select name="parent_id"><option value="">${t("admin.topLevel")}</option>${parents.map((parent) => `<option value="${parent.id}" ${collection?.parent_id === parent.id ? "selected" : ""}>${escapeHtml(translateValue("collection", parent.name))}</option>`).join("")}</select></label>
+    <button class="primary-button" type="submit">${t("common.save")}</button>
+  </form>`;
+  modal.hidden = false;
+  document.querySelector("#collection-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    data.parent_id = data.parent_id ? Number(data.parent_id) : null;
+    try {
+      await api(collection ? `/api/admin/collections/${collection.id}` : "/api/admin/collections", {
+        method: collection ? "PUT" : "POST",
+        body: JSON.stringify(data)
+      });
+      modal.hidden = true;
+      showToast(t(collection ? "admin.collectionUpdated" : "admin.collectionCreated"));
+      render();
+    } catch (error) { showToast(error.message); }
+  };
+}
+
+function openUserForm() {
+  modalContent.innerHTML = `<h2 id="modal-title">${t("admin.createUser")}</h2><form class="auth-form" id="user-form">
+    <label>${t("auth.name")}<input name="name" minlength="2" required></label>
+    <label>${t("auth.email")}<input name="email" type="email" required></label>
+    <label>${t("auth.password")}<input name="password" type="password" minlength="8" required></label>
+    <label>${t("account.role")}<select name="role"><option value="student">${t("account.role.student")}</option><option value="staff">${t("account.role.staff")}</option><option value="researcher">${t("account.role.researcher")}</option></select></label>
+    <button class="primary-button" type="submit">${t("admin.createUser")}</button>
+  </form>`;
+  modal.hidden = false;
+  document.querySelector("#user-form").onsubmit = async (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      await api("/api/admin/users", { method: "POST", body: JSON.stringify(data) });
+      modal.hidden = true;
+      showToast(t("admin.userCreated"));
+      render();
+    } catch (error) { showToast(error.message); }
+  };
 }
 
 function openResourceForm(collections,resource=null) {
@@ -564,7 +815,8 @@ function openModal(title,html) {
         modal.hidden=true;
         updateAuthButton();
         showToast(t("auth.loginSuccess"));
-        if (result.user.role==="admin") navigate("/admin");
+        if (result.user.role === "admin") navigate("/admin");
+        else navigate("/");
       } catch(error) { showToast(error.message); }
     };
   }
@@ -580,46 +832,47 @@ function openModal(title,html) {
         modal.hidden=true;
         updateAuthButton();
         showToast(t("auth.registerSuccess"));
+        navigate("/");
       } catch(error) { showToast(error.message); }
     };
   }
 }
 
 function updateAuthButton() {
-  const button=document.querySelector("#login-button");
-  if (!button) return;
-  if (appState.auth) {
-    button.textContent=appState.auth.user.role==="admin"?t("nav.profile"):appState.auth.user.name;
-    button.onclick=()=>openModal(appState.auth.user.name,`
-      <p><strong>${t("nav.profile")}</strong><br>${escapeHtml(appState.auth.user.name)}<br>${escapeHtml(appState.auth.user.email)}</p>
-      ${appState.auth.user.role==="admin"?`<button class="primary-button" id="account-dashboard">${t("nav.dashboard")}</button>`:""}
-      <button class="secondary-button" id="account-logout">${t("auth.logout")}</button>
-    `);
-    document.addEventListener("click", (event) => {
-      if (event.target?.id==="account-dashboard") navigate("/admin");
-      if (event.target?.id==="account-logout") {
-        modal.hidden=true;
-        openModal(t("auth.logout"),`<p>${t("auth.logoutConfirm")}</p><button class="primary-button" id="confirm-logout">${t("auth.logout")}</button>`);
-        document.querySelector("#confirm-logout").onclick=async()=>{
-          try {
-            await api("/api/auth/logout",{method:"POST",body:"{}"});
-          } catch(error) {
-            showToast(error.message);
-            return;
-          }
-          appState.auth=null;
-          localStorage.removeItem("hul-auth");
-          modal.hidden=true;
-          updateAuthButton();
-          showToast(t("auth.logoutSuccess"));
-          navigate("/");
-        };
-      }
-    });
-  } else {
-    button.textContent=t("nav.login");
-    button.onclick=()=>openModal(t("auth.login"),loginFormHtml());
-  }
+  const login = document.querySelector("#login-button");
+  const register = document.querySelector("#register-button");
+  const menuWrap = document.querySelector("#account-menu-wrap");
+  const accountButton = document.querySelector("#account-button");
+  if (!login || !register || !menuWrap || !accountButton) return;
+  const authenticated = Boolean(appState.auth);
+  login.hidden = authenticated;
+  register.hidden = authenticated;
+  menuWrap.hidden = !authenticated;
+  if (!authenticated) return;
+  const user = appState.auth.user;
+  accountButton.textContent = user.name;
+  document.querySelector("#account-menu-name").textContent = user.name;
+  document.querySelector("#account-menu-email").textContent = user.email;
+  document.querySelector("#account-dashboard").hidden = user.role !== "admin";
+}
+
+function confirmLogout() {
+  openModal(t("auth.logout"), `<p>${t("auth.logoutConfirm")}</p><button class="primary-button" id="confirm-logout">${t("auth.logout")}</button>`);
+  document.querySelector("#confirm-logout").onclick = async () => {
+    try {
+      await api("/api/auth/logout", { method: "POST", body: "{}" });
+    } catch (error) {
+      showToast(error.message);
+      if (appState.auth) return;
+    }
+    appState.auth = null;
+    localStorage.removeItem("hul-auth");
+    modal.hidden = true;
+    document.querySelector("#account-menu").classList.remove("open");
+    updateAuthButton();
+    showToast(t("auth.logoutSuccess"));
+    navigate("/");
+  };
 }
 
 function bindPageEvents() {
@@ -638,6 +891,9 @@ function bindPageEvents() {
   document.querySelectorAll("[data-query]").forEach(button=>button.onclick=()=>{
     navigate(`/browse?${button.dataset.query}`);
   });
+  document.querySelectorAll("[data-bookmark]").forEach((button) => {
+    button.onclick = () => toggleBookmark(button.dataset.bookmark, button.dataset.saved === "true");
+  });
 }
 
 async function render() {
@@ -646,15 +902,30 @@ async function render() {
     (path==="/"&&link.dataset.route==="/")||(path!=="/"&&link.dataset.route!=="/"&&path.startsWith(link.dataset.route))));
   try {
     if(path==="/") await renderHome();
+    else if(path==="/library") await renderLibrary();
+    else if(path==="/profile") renderProfile();
     else if(path==="/collections") await renderCollections();
     else if(path==="/browse") await renderBrowse();
     else if(path.startsWith("/resource/")) await renderResource(path.split("/")[2]);
     else if(path==="/about") renderAbout();
     else if(path==="/help") renderHelp();
-    else if(path==="/admin") await renderAdmin();
+    else if(path==="/admin") {
+      if (appState.auth?.user?.role === "admin") await renderAdmin();
+      else {
+        history.replaceState({}, "", "/");
+        if (appState.auth) showToast(t("admin.denied"));
+        await renderHome();
+      }
+    }
     else { main.innerHTML=`<div class="container empty-state"><h1>${t("error.page")}</h1><button class="primary-button" data-route="/">${t("error.home")}</button></div>`; bindPageEvents(); }
   } catch(error) {
-    main.innerHTML=`<div class="container empty-state"><h2>${t("error.load")}</h2><p>${escapeHtml(error.message)}</p></div>`;
+    if (!appState.auth && ["/admin", "/library", "/profile"].includes(path)) {
+      history.replaceState({}, "", "/");
+      showToast(t("auth.required"));
+      await renderHome();
+    } else {
+      main.innerHTML=`<div class="container empty-state"><h2>${t("error.load")}</h2><p>${escapeHtml(error.message)}</p></div>`;
+    }
   }
   initPremiumEffects();
   applyTranslations();
@@ -663,6 +934,22 @@ async function render() {
 
 document.querySelectorAll("[data-route]").forEach(button=>button.onclick=()=>navigate(button.dataset.route));
 document.querySelector("#header-search").onclick=()=>navigate("/browse");
+document.querySelector("#login-button").onclick=()=>openModal(t("auth.login"),loginFormHtml());
+document.querySelector("#register-button").onclick=()=>openModal(t("auth.register"),registerFormHtml());
+document.querySelector("#account-button").onclick=(event)=>{
+  event.stopPropagation();
+  const menu=document.querySelector("#account-menu");
+  const open=menu.classList.toggle("open");
+  event.currentTarget.setAttribute("aria-expanded",String(open));
+};
+document.querySelectorAll("[data-account-route]").forEach((button)=>button.onclick=()=>navigate(button.dataset.accountRoute));
+document.querySelector("#account-logout").onclick=confirmLogout;
+document.addEventListener("click",(event)=>{
+  if (!event.target.closest("#account-menu-wrap")) {
+    document.querySelector("#account-menu")?.classList.remove("open");
+    document.querySelector("#account-button")?.setAttribute("aria-expanded","false");
+  }
+});
 const languageButton=document.querySelector("#language-button");
 const languageMenu=document.querySelector("#language-menu");
 languageButton?.addEventListener("click",(event)=>{
@@ -713,6 +1000,22 @@ window.addEventListener("scroll", () => {
 }, { passive:true });
 backToTop?.addEventListener("click", () => window.scrollTo({ top:0, behavior:"smooth" }));
 window.addEventListener("popstate",render);
-updateAuthButton();
-applyTranslations();
-render();
+
+async function initializeApplication() {
+  if (appState.auth) {
+    try {
+      const { user } = await api("/api/auth/me");
+      appState.auth.user = user;
+      localStorage.setItem("hul-auth", JSON.stringify(appState.auth));
+      if (user.language) window.HULI18n.setLanguage(user.language);
+    } catch {
+      appState.auth = null;
+      localStorage.removeItem("hul-auth");
+    }
+  }
+  updateAuthButton();
+  applyTranslations();
+  await render();
+}
+
+initializeApplication();
