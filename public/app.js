@@ -19,13 +19,18 @@ function translateValue(type, value) {
 }
 
 function translateMetadata(resource) {
+  const collectionPath = [
+    resource.collection_root_name,
+    resource.collection_parent_name,
+    resource.collection_name
+  ].filter(Boolean).map((name) => translateValue("collection", name)).join(" / ");
   return {
     ...resource,
     type: translateValue("type", resource.type),
     subject: translateValue("subject", resource.subject),
     department: translateValue("department", resource.department),
     language: translateValue("language", resource.language),
-    collection_name: translateValue("collection", resource.collection_name),
+    collection_name: collectionPath || translateValue("collection", resource.collection_name),
     access_level: translateValue("access", resource.access_level)
   };
 }
@@ -108,6 +113,7 @@ async function api(path, options = {}) {
       "No valid preference supplied":"api.invalidPreference",
       "Name, valid email, and an 8-character password are required":"api.registerValidation",
       "An account already exists with this email":"api.emailExists",
+      "Collection must be an assignable leaf category":"api.invalidCollection",
       "Request failed":"api.requestFailed"
     };
     throw new Error(apiKeys[body.error] ? t(apiKeys[body.error]) : t("api.requestFailed"));
@@ -186,8 +192,8 @@ async function renderHome() {
           ${collections.slice(0,6).map((collection, index) => `<article class="collection-card">
             <div class="icon">${["🏛️","📰","🎓","📚","🎤","🔬"][index]}</div>
             <h3>${escapeHtml(translateValue("collection",collection.name))}</h3>
-            <p>${escapeHtml(translateCollectionDescription(collection))}</p>
-            <button class="collection-link" data-collection="${collection.id}">${collection.resource_count} ${t("common.resources")} <span>→</span></button>
+            <p>${escapeHtml(translateValue("collection", collection.parent_name))} / ${escapeHtml(translateCollectionDescription(collection))}</p>
+            <button class="collection-link" data-collection="${collection.id}">${collection.total_resource_count} ${t("common.resources")} <span>→</span></button>
           </article>`).join("")}
         </div>
       </section>
@@ -237,20 +243,29 @@ async function renderHome() {
   });
 }
 
+function renderCollectionTree(nodes, level = 0) {
+  return nodes.map((node, index) => `
+    <section class="taxonomy-node taxonomy-level-${Math.min(level, 2)}">
+      <article class="collection-row">
+        <div class="icon">${["🏛️","🔬","📰","🎓","📚","🎤","🗂️"][(level + index) % 7]}</div>
+        <div>
+          <h3>${escapeHtml(translateValue("collection", node.name))}</h3>
+          <p>${escapeHtml(translateCollectionDescription(node))} · ${node.resource_count} ${t("common.resources")}</p>
+        </div>
+        <button class="primary-button" data-collection="${node.id}">${t("common.browse")} →</button>
+      </article>
+      ${node.children.length ? `<div class="taxonomy-children">${renderCollectionTree(node.children, level + 1)}</div>` : ""}
+    </section>`).join("");
+}
+
 async function renderCollections() {
-  const collections = await api("/api/collections");
+  const collections = await api("/api/collections/tree");
   main.innerHTML = `
     ${pageBanner(t("collections.title"), t("collections.description"))}
     <div class="container">
       ${breadcrumbs([{label:t("nav.home"),route:"/"},{label:t("collections.title"),route:"/collections"}])}
       <div class="section-heading"><h2>${t("collections.title")}</h2></div>
-      <div class="collections-layout" style="grid-template-columns:1fr">
-        ${collections.map((collection,index) => `<article class="collection-row">
-          <div class="icon">${["🏛️","📰","🎓","📚","🎤","🔬"][index]}</div>
-          <div><h3>${escapeHtml(translateValue("collection",collection.name))}</h3><p>${escapeHtml(translateCollectionDescription(collection))} · ${collection.resource_count} ${t("common.resources")}</p></div>
-          <button class="primary-button" data-collection="${collection.id}">${t("common.browse")} →</button>
-        </article>`).join("")}
-      </div>
+      <div class="collection-tree">${renderCollectionTree(collections)}</div>
     </div>`;
   bindPageEvents();
 }
@@ -296,7 +311,12 @@ async function renderBrowse() {
             </select></div>
             <div class="filter-group"><label for="collection">${t("browse.collection")}</label><select id="collection" name="collection">
               <option value="">${t("browse.allCollections")}</option>
-              ${collections.map(item => `<option value="${item.id}" ${collection===String(item.id)?"selected":""}>${escapeHtml(translateValue("collection",item.name))}</option>`).join("")}
+              ${collections.map(item => {
+                const name = translateValue("collection", item.name);
+                const parent = item.parent_name ? translateValue("collection", item.parent_name) : "";
+                const label = parent ? `${parent} / ${name}` : name;
+                return `<option value="${item.id}" ${collection===String(item.id)?"selected":""}>${escapeHtml(label)}</option>`;
+              }).join("")}
             </select></div>
               <div class="filter-group"><label for="language">${t("browse.language")}</label><select id="language" name="language">
                 ${["","English","Amharic","Oromo","Other"].map(v => `<option value="${v}" ${language===v?"selected":""}>${v?translateValue("language",v):t("browse.allLanguages")}</option>`).join("")}
@@ -477,6 +497,9 @@ async function renderAdmin() {
 
 function openResourceForm(collections,resource=null) {
   const title = resource ? t("admin.editResourceTitle") : t("admin.addResourceTitle");
+  const assignableCollections = collections.filter((collection) =>
+    Number(collection.child_count) === 0 || collection.id === resource?.collection_id
+  );
   modalContent.innerHTML = `<h2 id="modal-title">${title}</h2><form class="auth-form" id="resource-form">
     ${["title","author","abstract","subject","department","keywords","identifier"].map(field=>{
       const labelMap={title:"admin.titleField",author:"admin.authorField",abstract:"admin.abstract",subject:"browse.subject",department:"browse.department",keywords:"admin.keywords",identifier:"admin.identifier"};
@@ -487,7 +510,7 @@ function openResourceForm(collections,resource=null) {
     <label>${t("admin.publicationYear")}<input name="year" type="number" min="1900" max="2100" required value="${resource?.year||2026}"></label>
     <label>${t("admin.documentType")}<select name="type">${["Article","Thesis","Conference Paper","Book Chapter","Research Paper","Research Report"].map(v=>`<option value="${v}" ${resource?.type===v?"selected":""}>${translateValue("type",v)}</option>`).join("")}</select></label>
     <label>${t("admin.language")}<select name="language">${["English","Amharic","Oromo","Other"].map(v=>`<option value="${v}" ${resource?.language===v?"selected":""}>${translateValue("language",v)}</option>`).join("")}</select></label>
-    <label>${t("admin.collection")}<select name="collection_id">${collections.map(c=>`<option value="${c.id}" ${resource?.collection_id===c.id?"selected":""}>${escapeHtml(translateValue("collection",c.name))}</option>`).join("")}</select></label>
+    <label>${t("admin.collection")}<select name="collection_id">${assignableCollections.map(c=>`<option value="${c.id}" ${resource?.collection_id===c.id?"selected":""}>${escapeHtml(translateValue("collection",c.name))}</option>`).join("")}</select></label>
     <label>${t("admin.access")}<select name="access_level">${["Open","Restricted"].map(v=>`<option value="${v}" ${resource?.access_level===v?"selected":""}>${translateValue("access",v)}</option>`).join("")}</select></label>
     <button class="primary-button" type="submit">${resource?t("admin.saveChanges"):t("admin.addResource")}</button>
   </form>`;

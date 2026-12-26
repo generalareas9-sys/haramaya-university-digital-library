@@ -32,6 +32,7 @@ The only npm runtime dependency is Express. The frontend does not use a framewor
 - Combined subject, author, department, type, year and collection filters, plus sorting and pagination
 - Resource metadata and related-resource discovery
 - SQLite-backed resource and collection records
+- Parent-child collection hierarchy with descendant browsing and preserved resource assignments
 - User registration, login, account menu and server-side logout
 - Role-protected administrator resource create, edit and delete operations
 - Persistent skip navigation, accessible labels, keyboard focus treatment and mobile navigation
@@ -73,7 +74,7 @@ Express server (server.js)
 SQLite (digital-library.sqlite)
   ├─ users
   ├─ resources
-  └─ collections
+  └─ collections (self-referencing parent_id hierarchy)
 ```
 
 ### API overview
@@ -81,7 +82,8 @@ SQLite (digital-library.sqlite)
 | Route | Purpose |
 |---|---|
 | `GET /api/stats` | Resource, collection, subject and author totals |
-| `GET /api/collections` | Collections with resource counts |
+| `GET /api/collections` | Existing collection records with direct and descendant counts plus hierarchy metadata |
+| `GET /api/collections/tree` | Nested collection hierarchy with descendant resource counts |
 | `GET /api/resources` | Search, filtering, sorting and pagination |
 | `GET /api/resources/:id` | Resource detail record |
 | `POST /api/auth/register` | Register an ordinary student account |
@@ -118,8 +120,10 @@ npm run dev
 - [Project plan and IA evidence](public/docs/project-plan.txt)
 - [Requirements traceability matrix](public/docs/requirements-traceability.csv)
 - [User testing tasks](public/docs/testing-tasks.txt)
+- [Usability testing guide for five or more participants](public/docs/USABILITY_TESTING_GUIDE.md)
 - [User testing record template](public/docs/testing-record.csv)
 - [Translation coverage report](public/docs/translation-coverage.txt)
+- [Translation proofreading report](public/docs/TRANSLATION_PROOFREADING_REPORT.md)
 - [Complete translation report](public/docs/COMPLETE_TRANSLATION_REPORT.txt)
 - [Feature implementation report](public/docs/FEATURE_IMPLEMENTATION_REPORT.txt)
 - [Final project evaluation report](public/docs/FINAL_PROJECT_EVALUATION_REPORT.md)

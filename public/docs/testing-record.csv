@@ -1,1 +1,1 @@
-Participant ID,User Group,Date,Task,Completion (Yes/No/Partial),Ease Score (1-5),Difficulties,Participant Feedback,Recommended Improvement
+Participant ID,User Group,Session Date,Task ID,Start Route,Outcome (Complete/Partial/Not Complete),Success Criteria Met (Yes/No/Partial),Completion Time Seconds,Hint Given (Yes/No),Navigation Errors,Observed Behavior or Anonymized Quote,Ease Rating (1-5),Participant Comment,Recommended Improvement,Observer Notes

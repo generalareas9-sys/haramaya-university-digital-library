@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" role="img" aria-labelledby="title desc">
   <title id="title">Communities and collections wireframe</title>
-  <desc id="desc">The implemented collections page uses a page banner, breadcrumbs, a collection heading, and full-width collection rows with counts and browse actions.</desc>
+  <desc id="desc">The collection directory shows a top-level Haramaya University Digital Library category, its Institutional Repository child, and five nested subject-neutral resource collections, each with a resource count and browse action.</desc>
   <rect width="1000" height="620" fill="#f2f5fa"/>
   <rect x="30" y="24" width="940" height="62" rx="8" fill="#fff" stroke="#09285c"/>
   <text x="50" y="62" font-family="Arial" font-size="16" fill="#09285c">University logo and main navigation</text>
@@ -10,25 +10,37 @@
   <text x="44" y="254" font-family="Arial" font-size="13" fill="#64748b">Home / Communities &amp; Collections</text>
   <text x="44" y="292" font-family="Arial" font-size="20" font-weight="700" fill="#09285c">Collection directory</text>
   <g fill="#fff" stroke="#dfe6f0">
-    <rect x="40" y="312" width="920" height="66" rx="8"/>
-    <rect x="40" y="388" width="920" height="66" rx="8"/>
-    <rect x="40" y="464" width="920" height="66" rx="8"/>
-    <rect x="40" y="540" width="920" height="58" rx="8"/>
+    <rect x="40" y="308" width="920" height="36" rx="7" fill="#f7f9fc"/>
+    <rect x="62" y="348" width="898" height="36" rx="7"/>
+    <rect x="84" y="388" width="876" height="36" rx="7"/>
+    <rect x="84" y="428" width="876" height="36" rx="7"/>
+    <rect x="84" y="468" width="876" height="36" rx="7"/>
+    <rect x="84" y="508" width="876" height="36" rx="7"/>
+    <rect x="84" y="548" width="876" height="36" rx="7"/>
   </g>
-  <g font-family="Arial" fill="#09285c">
-    <text x="64" y="350" font-size="15">Collection name + description + resource count</text>
-    <text x="64" y="426" font-size="15">Collection name + description + resource count</text>
-    <text x="64" y="502" font-size="15">Collection name + description + resource count</text>
-    <text x="64" y="574" font-size="15">Collection name + description + resource count</text>
+  <path d="M58 326v40h18M80 366v200h18" fill="none" stroke="#ffc400" stroke-width="2"/>
+  <g font-family="Arial" fill="#09285c" font-size="13">
+    <text x="60" y="331">Haramaya University Digital Library · all resources</text>
+    <text x="82" y="371">Haramaya University Institutional Repository · all child collections</text>
+    <text x="104" y="411">Research Publications &amp; Articles</text>
+    <text x="104" y="451">Theses and Dissertations</text>
+    <text x="104" y="491">Books and Book Chapters</text>
+    <text x="104" y="531">Conferences and Seminars</text>
+    <text x="104" y="571">Other Academic Resources</text>
   </g>
   <g fill="#0759b8">
-    <rect x="820" y="328" width="112" height="34" rx="6"/>
-    <rect x="820" y="404" width="112" height="34" rx="6"/>
-    <rect x="820" y="480" width="112" height="34" rx="6"/>
-    <rect x="820" y="552" width="112" height="34" rx="6"/>
+    <rect x="850" y="314" width="96" height="24" rx="5"/>
+    <rect x="850" y="354" width="96" height="24" rx="5"/>
+    <rect x="850" y="394" width="96" height="24" rx="5"/>
+    <rect x="850" y="434" width="96" height="24" rx="5"/>
+    <rect x="850" y="474" width="96" height="24" rx="5"/>
+    <rect x="850" y="514" width="96" height="24" rx="5"/>
+    <rect x="850" y="554" width="96" height="24" rx="5"/>
   </g>
-  <g font-family="Arial" font-size="13" fill="#fff">
-    <text x="850" y="350">Browse</text><text x="850" y="426">Browse</text>
-    <text x="850" y="502">Browse</text><text x="850" y="574">Browse</text>
+  <g font-family="Arial" font-size="11" fill="#fff">
+    <text x="873" y="331">Browse</text><text x="873" y="371">Browse</text>
+    <text x="873" y="411">Browse</text><text x="873" y="451">Browse</text>
+    <text x="873" y="491">Browse</text><text x="873" y="531">Browse</text>
+    <text x="873" y="571">Browse</text>
   </g>
 </svg>

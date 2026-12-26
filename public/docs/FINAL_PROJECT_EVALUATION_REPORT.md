@@ -3,7 +3,7 @@
 
 **Evaluation date:** 2026-12-26  
 **Project type:** Information Architecture academic prototype  
-**Overall status:** Functional prototype; not yet ready for final submission until user testing and remaining limitations below are addressed.
+**Overall status:** Functional prototype with an implemented and regression-tested collection hierarchy. Requirement 13 remains pending real participant sessions, and fluent proofreading of Afaan Oromo and Amharic remains pending.
 
 > This is a student project prototype, not an official Haramaya University service. The database contains demonstration records, not verified institutional publications.
 
@@ -16,7 +16,7 @@ The project demonstrates how academic resources can be organized, labeled, navig
 | Information problem | Prototype response | Evidence |
 |---|---|---|
 | Users may not know where a resource is | Homepage search, subject shortcuts, browse page, and collections | `public/app.js`; `GET /api/resources`; `GET /api/collections` |
-| Inconsistent resource grouping complicates browsing | Six named collections plus document-type labels | `server.js`; `GET /api/collections` |
+| Inconsistent resource grouping complicates browsing | Nested parent/child collections, descendant-aware browse actions, and document-type labels | `server.js`; `GET /api/collections/tree`; `public/app.js` |
 | Users can lose context while navigating | Persistent header, collection actions, and breadcrumbs on browse, collection, and detail pages | `public/index.html`; `public/app.js` |
 | Broad keyword searches can return too much or too little | Metadata search and combined filters | `server.js`; `public/app.js` |
 | Resource metadata may be fragmented | Consistent resource rows and detail-page metadata | `public/app.js` |
@@ -39,15 +39,19 @@ Administrators are also supported as maintainers through role-protected resource
 
 Resource metadata includes title, author, abstract, year, subject, department, type, language, collection, keywords, identifier, and access level. Academic titles, names, abstracts, identifiers, and other source metadata remain in their stored language.
 
-The sample repository contains six collections:
-- Haramaya University Institutional Repository
-- Research Publications & Articles
-- Theses and Dissertations
-- Books and Book Chapters
-- Conferences and Seminars
-- Other Academic Resources
+The database stores a self-referencing `collections.parent_id` hierarchy:
 
-The documented classification maps document types under relevant collection labels. **The database itself stores flat collections rather than nested categories.** Subject is a separate facet. Therefore, Requirements 4 and 5 are marked partially satisfied pending either nested taxonomy implementation or instructor approval of the collection/type model.
+```text
+Haramaya University Digital Library
+└── Haramaya University Institutional Repository
+    ├── Research Publications & Articles
+    ├── Theses and Dissertations
+    ├── Books and Book Chapters
+    ├── Conferences and Seminars
+    └── Other Academic Resources
+```
+
+The existing six collection IDs and all resource-to-collection IDs are preserved by the migration. The added Digital Library node is a browseable container; the Institutional Repository is a parent grouping. Parent browse actions include descendant resources. New resource assignments are restricted to leaf collections, while editing a legacy resource can retain its existing parent assignment. `GET /api/collections` keeps the six existing collection records and adds hierarchy metadata; `GET /api/collections/tree` returns the nested form. Document types remain resource labels, and subjects remain separate facets. This is a prototype taxonomy, not an asserted official Haramaya University classification.
 
 ## 5. Organization schemes
 
@@ -55,11 +59,11 @@ The documented classification maps document types under relevant collection labe
 - **Chronological:** publication-year filter and newest/oldest sort.
 - **Alphabetical:** title A–Z sort.
 - **Task-based:** search, browse, open a record, and maintain resources.
-- **Hierarchical:** represented conceptually in documentation, but nested collection levels are not stored in the database.
+- **Hierarchical:** stored in SQLite and presented as a navigable three-level collection tree.
 
 ## 6. Navigation and search
 
-The main header contains Home, Browse, Communities & Collections, About, Help, language selection, and a sign-in/profile action. Administrators open the dashboard from the profile menu. The sitemap and route descriptions are in `public/docs/project-plan.txt`.
+The main header contains Home, Browse, Communities & Collections, About, Help, language selection, and a sign-in/profile action. Administrators open the dashboard from the profile menu. The collection directory shows parent and child relationships; selecting a parent browses its descendants. Collection filter options include the parent path. The sitemap and route descriptions are in `public/docs/project-plan.txt`.
 
 The API searches title, author, subject, keywords, and abstract. The browse interface combines author, subject, department, document type, year, collection, and resource-language filters. Sorting and pagination are supported. Empty results show guidance. Resource detail pages display metadata and related records; the “open” action is a demonstration notice because real document files are not included.
 
@@ -67,7 +71,7 @@ The API searches title, author, subject, keywords, and abstract. The browse inte
 
 The strategy documents project goals, user groups, content/metadata, organization schemes, labeling, navigation, search, maintenance, accessibility, and evaluation in `public/docs/project-plan.txt`.
 
-Three wireframes reflect the implemented homepage, collection directory, and browse/search layout:
+Three wireframes reflect the implemented homepage, nested collection directory, and browse/search layout:
 - `public/docs/wireframes/homepage.svg`
 - `public/docs/wireframes/collections.svg`
 - `public/docs/wireframes/search-results.svg`
@@ -76,37 +80,30 @@ The existing homepage screenshot is `public/docs/screenshots/homepage.png`. No a
 
 ## 8. Multilingual support
 
-The interface uses centralized English, Afaan Oromo, and Amharic dictionaries. Each dictionary contains **299 unique, non-empty keys**, with **0 missing keys** relative to the English key set. Automated tests also verify duplicate declarations and literal translation references.
+The interface uses centralized English, Afaan Oromo, and Amharic dictionaries. Each dictionary contains **302 unique, non-empty keys**, with **0 missing keys** relative to the English key set. Automated tests also verify duplicate declarations and literal translation references. The collection hierarchy and parent-assignment validation have translated labels; the resource detail label was corrected to “Publication year.”
 
 Browser checks covered Home, Browse, About, Help, Resource Details, and the Administrator Dashboard in all three languages. Switching, refresh/navigation persistence, authenticated preference persistence, profile labeling, and retaining language after logout were checked. Academic metadata remains in its source language.
 
-The 299/299 measure is dictionary-key coverage, **not proof that every possible dynamic or hardcoded string has been audited**. Native Afaan Oromo and Amharic reviewers should check grammar and academic terminology. The language report is `public/docs/COMPLETE_TRANSLATION_REPORT.txt`.
+The 302/302 measure is dictionary-key coverage, **not proof that every possible dynamic or hardcoded string has been audited**. The language proofreading report lists high-priority keys, but the complete Afaan Oromo and Amharic dictionaries still need fluent-speaker review. No native-speaker approval is claimed. See `public/docs/TRANSLATION_PROOFREADING_REPORT.md`.
 
 ## 9. Functionality and actual verification results
 
 | Verification | Actual result |
 |---|---|
-| `npm test` | 3 tests passed, 0 failed |
-| JavaScript syntax (`server.js`, `public/app.js`, `public/js/language.js`) | Passed `node --check` |
-| API integration on disposable SQLite database | 28 checks passed |
-| Keyword, combined subject/year/language filters, empty results, sorting, pagination | Passed |
-| Resource detail and collection endpoints | Passed |
-| Registration and language preference API | Passed |
-| Unauthenticated and ordinary-user administrator denials | Passed |
-| Administrator create/update/delete and persistence | Passed on disposable database |
-| Logout invalidation and denial after logout | Passed on disposable database |
-| Browser language changes, persistence, and translated pages | Passed for the tested pages in en/om/am |
-| Administrator profile/dashboard translation and logout | Passed in en/om/am on disposable database |
-| Collections browse action and mobile navigation/filter panel at 390px | Passed |
-| `prefers-reduced-motion` behavior | Passed |
-| Light-only visual mode | Passed; no active theme switcher/controller loaded |
-| `git diff --check` and `git diff --cached --check` | Passed after final documentation edits |
+| `npm test` | 4 tests passed, 0 failed (including legacy hierarchy migration/API regression test) |
+| JavaScript syntax (`server.js`, `public/app.js`, `public/js/language.js`, all three dictionaries) | Passed `node --check` |
+| Legacy-database migration test on disposable SQLite database | Passed: original collection/resource IDs retained; tree, aggregate counts, parent filters, detail paths, parent-assignment denial, leaf CRUD, and restart stability checked |
+| Earlier API integration baseline | 28 checks passed before hierarchy work; the same 28-check script was not rerun in this task |
+| Existing keyword, combined filters, result details, sorting/pagination, auth and logout behavior | Covered by the earlier API/browser baseline; hierarchy test specifically rechecked parent-aware category paths and browse behavior |
+| Prior browser language/persistence checks | Passed on Home, Browse, About, Help, Details, and Admin in en/om/am before this hierarchy change |
+| Current hierarchy browser review | Passed at desktop and 390px mobile: root and child categories are visible; parent and leaf browse paths work; category labels switch in Afaan Oromo and Amharic; Amharic detail collection path was checked; no page errors were observed |
+| `git diff --check` and `git diff --cached --check` | Passed after final code and documentation edits |
 
-Mutating API and browser tests used temporary databases. The project database was not changed during verification. A complete browser-console scan, tablet matrix, contrast audit, and screen-reader evaluation were not performed.
+All hierarchy integration writes used a disposable temporary database. The project's `digital-library.sqlite` was not modified. A complete current browser-console scan, tablet matrix, contrast audit, and screen-reader evaluation were not performed.
 
 ## 10. Usability evaluation status
 
-**PENDING USER TESTING.** No real participant sessions have been conducted or reported. Recruit at least five people representing students, lecturers/academic staff, and researchers. Use `public/docs/testing-tasks.txt` and record observed outcomes in the blank `public/docs/testing-record.csv`. Do not fill the record with planned or invented participants.
+**PENDING USER TESTING.** No real participant sessions have been conducted or reported. A moderator guide now includes the five-or-more participant recruitment plan, consent/instructions, six tasks, success criteria, and recording method in `public/docs/USABILITY_TESTING_GUIDE.md`. Use it with `public/docs/testing-tasks.txt` and the blank `public/docs/testing-record.csv`. Do not fill the record with planned or invented participants.
 
 ## 11. Requirements traceability
 
@@ -115,8 +112,8 @@ Mutating API and browser tests used temporary databases. The project database wa
 | 1 | Solve at least five information problems | SATISFIED | Six problems, responses, and evidence are documented; user impact remains unmeasured. |
 | 2 | Identify at least three user groups | SATISFIED | Students, lecturers/academic staff, and researchers. |
 | 3 | Identify common user tasks | SATISFIED | Search, browse, filter, inspect, and maintain tasks documented. |
-| 4 | Group information into categories and subcategories | PARTIALLY SATISFIED | Collections and types exist, but the live collection model is flat. |
-| 5 | Develop a hierarchical classification structure | PARTIALLY SATISFIED | A documented tree exists; nested levels are not implemented in SQLite. |
+| 4 | Group information into categories and subcategories | SATISFIED | Six existing collections are grouped in a live parent-child hierarchy; document types remain resource labels. |
+| 5 | Develop a hierarchical classification structure | SATISFIED | Three-level SQLite tree drives the collection directory and descendant browse; legacy resource links are preserved. |
 | 6 | Select an organization scheme | SATISFIED | Subject, date, title, and task-based schemes are implemented. |
 | 7 | Design the main navigation menu | SATISFIED | Header, language, account/profile, and administrator path are present. |
 | 8 | Develop the navigation structure | SATISFIED | Sitemap and main routes are documented and exercised. |
@@ -124,8 +121,8 @@ Mutating API and browser tests used temporary databases. The project database wa
 | 10 | Include appropriate search filters | SATISFIED | Includes resource language plus subject, author, department, type, year, and collection. |
 | 11 | Prepare an IA strategy | SATISFIED | Strategy sections are documented in the project plan. |
 | 12 | Design homepage and two additional wireframes | SATISFIED | Three updated SVG wireframes are included. |
-| 13 | Evaluate with at least five users | PENDING USER TESTING | Real participants and genuine results are still required. |
-| 14 | Prepare at least five practical tasks | SATISFIED | Six tasks include instructions and success criteria. |
+| 13 | Evaluate with at least five users | PENDING USER TESTING | Real participants and genuine results are still required; no results are claimed. |
+| 14 | Prepare at least five practical tasks | SATISFIED | Six tasks, start pages, success criteria, and a moderator guide are prepared. |
 
 The machine-readable matrix is `public/docs/requirements-traceability.csv`.
 
@@ -135,14 +132,14 @@ The machine-readable matrix is `public/docs/requirements-traceability.csv`.
 - Administrator bootstrap on a fresh database requires private `HUL_ADMIN_EMAIL` and `HUL_ADMIN_PASSWORD` environment variables. Existing database accounts are not rewritten.
 - Sessions are held in server memory and expire; the browser stores the bearer token in localStorage. HTTPS, rate limiting, email verification, and password reset are not implemented.
 - Resource validation is basic. There is no file upload or real document download.
-- The database has sample records and a flat collection taxonomy.
-- Translation wording needs fluent-speaker review; dictionary coverage is not semantic certification.
-- At least five real user evaluations, fuller responsive/accessibility checks, and a final GitHub cleanup review remain outstanding.
+- The database has sample records and a prototype hierarchy; the labels/groupings require review by the instructor or library stakeholders before being treated as an official taxonomy.
+- Afaan Oromo and Amharic proofreading remains pending; dictionary coverage is not semantic certification.
+- At least five real user evaluations, broader responsive/accessibility checks, and GitHub history/credential review remain outstanding.
 
 ## 13. Git and submission readiness
 
-Changes are **uncommitted and unpushed**. No commit or push was made. The working tree includes source and documentation edits; `.gitignore` and index-only removals for the tracked database and `node_modules` are staged for review. The corresponding files remain on the developer's disk.
+At the time of this evaluation, `.gitignore` and index-only removals for the tracked database and `node_modules` were staged; implementation and documentation edits were unstaged. The local database and dependency directory remained on disk. The user subsequently approved publication; the release commit and push are recorded in the repository history.
 
-The remote GitHub `main` branch still reflects the previously published revision until changes are explicitly approved, committed, and pushed. That older public revision includes tracked local artifacts and earlier demo credential material. Rotate any credentials associated with that revision before deployment; repository history cleanup may require separate approval.
+The cleanup removes the SQLite database and `node_modules` from the published snapshot, and no tracked `.env`, private-upload, credential-directory, or key-file paths were found in the reviewed index. `.gitignore` covers those patterns. The new release commit does not erase older Git history; prior published commits may still contain artifacts or demo credentials. Review and rotate any credentials from that history before deployment. No history rewrite was performed.
 
-**Readiness assessment:** Suitable for a supervised classroom demonstration after checking local administrator setup. Not fully ready for final academic submission until five real user sessions are recorded, the instructor accepts or the implementation adds nested classification, the two language translations receive fluent review, and GitHub artifact/credential cleanup and remaining accessibility checks are addressed.
+**Readiness assessment:** The hierarchy and user-testing preparation are implemented. Requirement 13 remains pending until five real sessions are completed, and fluent Afaan Oromo/Amharic review, current visual/accessibility checks, and GitHub history/credential cleanup remain open before final submission/deployment.

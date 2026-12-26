@@ -1,40 +1,36 @@
 PRACTICAL USER TESTING TASKS
 
-Purpose
-Use these tasks with at least five real representative participants. Tell participants that resources are demonstration records. Do not coach them through the interface unless the protocol requires it. Record observations, not guessed outcomes.
+Use the full protocol, consent text, participant instructions, time guidance, and analysis notes in public/docs/USABILITY_TESTING_GUIDE.md. Recruit at least five real people across students, lecturers/academic staff, and researchers. These are preparation materials only; no sessions or results are claimed.
 
-Participant mix
-Include students, lecturers/academic staff, and researchers. Use anonymized participant IDs in the shared testing record.
-
-Task 1: Find an Agriculture publication.
+Task 1: Find an Agriculture resource.
 Start: Home page.
-Instruction: Find a publication about Agriculture.
-Success: Participant opens or identifies an Agriculture resource and its title.
+Instruction: Find a resource about Agriculture and tell me its title.
+Success: Participant reaches a resource whose subject is Agriculture and identifies its displayed title.
 
-Task 2: Browse Theses and Dissertations.
-Start: Home page or Browse menu.
-Instruction: Find the Theses and Dissertations collection and browse its resources.
-Success: Participant reaches the collection's resource results and can identify the thesis record.
+Task 2: Browse theses and dissertations.
+Start: Home page.
+Instruction: Browse to Theses and Dissertations and open one of its resources.
+Success: Participant follows the collection hierarchy to the Theses and Dissertations collection, opens a result, and identifies its title.
 
 Task 3: Find a resource by author.
 Start: Browse Resources.
 Instruction: Find a resource written by Abebe Kebede.
-Success: Results include the matching author/resource.
+Success: A matching result authored by Abebe Kebede is displayed and identified.
 
-Task 4: Filter results to publication year 2024.
-Start: Browse Resources.
-Instruction: Show only resources published in 2024.
-Success: Every displayed result has year 2024; clearing filters restores unfiltered results.
+Task 4: Filter by publication year.
+Start: Browse Resources with no filters selected.
+Instruction: Show only resources published in 2024. Then clear the filters.
+Success: Every displayed result has year 2024; after reset, unfiltered results return.
 
 Task 5: Identify resource metadata.
 Start: Any resource result.
-Instruction: Open a resource and report its author, subject, publication year, and document type.
-Success: Participant identifies all four fields from the details page.
+Instruction: Open a resource and tell me its author, subject, publication year, and document type.
+Success: Participant finds all four values on the resource detail page.
 
-Task 6: Browse a collection.
+Task 6: Navigate the classification hierarchy.
 Start: Communities & Collections.
-Instruction: Open any collection and continue to its resource results.
-Success: Participant reaches the selected collection's results and can return to the collection list.
+Instruction: Open the Institutional Repository, browse into one of its child collections, and then return to the collection directory.
+Success: Participant reaches a child collection's results and returns to the collection directory.
 
 Recording
-Use public/docs/testing-record.csv. Leave all observation fields blank until a real participant completes the task. Do not enter planned people as participants.
+Use public/docs/testing-record.csv with one row per participant per task. Keep it header-only until actual sessions occur. Record observed behavior only; do not enter planned people or invented outcomes.

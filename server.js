@@ -5,6 +5,7 @@ const { DatabaseSync } = require("node:sqlite");
 
 const app = express();
 const db = new DatabaseSync("digital-library.sqlite");
+const ROOT_COLLECTION_NAME = "Haramaya University Digital Library";
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -23,7 +24,8 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS collections (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
-    description TEXT NOT NULL
+    description TEXT NOT NULL,
+    parent_id INTEGER REFERENCES collections(id) ON DELETE SET NULL
   );
   CREATE TABLE IF NOT EXISTS resources (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -42,6 +44,10 @@ db.exec(`
     FOREIGN KEY(collection_id) REFERENCES collections(id)
   );
 `);
+
+if (!db.prepare("PRAGMA table_info(collections)").all().some((column) => column.name === "parent_id")) {
+  db.exec("ALTER TABLE collections ADD COLUMN parent_id INTEGER REFERENCES collections(id) ON DELETE SET NULL");
+}
 
 try { db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'"); } catch {}
 
@@ -91,6 +97,38 @@ if (!collectionCount) {
   resources.forEach((item) => insertResource.run(...item));
 }
 
+function initializeCollectionHierarchy() {
+  let root = db.prepare("SELECT id FROM collections WHERE name = ? ORDER BY id LIMIT 1").get(ROOT_COLLECTION_NAME);
+  if (!root) {
+    const result = db.prepare("INSERT INTO collections (name, description) VALUES (?, ?)").run(
+      ROOT_COLLECTION_NAME,
+      "Top-level category for the university's academic digital-library collections."
+    );
+    root = { id: result.lastInsertRowid };
+  }
+
+  const repository = db.prepare("SELECT id FROM collections WHERE name = ? ORDER BY id LIMIT 1").get(
+    "Haramaya University Institutional Repository"
+  );
+  if (repository && repository.id !== root.id) {
+    db.prepare("UPDATE collections SET parent_id = ? WHERE id = ? AND parent_id IS NULL").run(root.id, repository.id);
+    for (const name of [
+      "Research Publications & Articles",
+      "Theses and Dissertations",
+      "Books and Book Chapters",
+      "Conferences and Seminars",
+      "Other Academic Resources"
+    ]) {
+      db.prepare(`
+        UPDATE collections SET parent_id = ?
+        WHERE name = ? AND id <> ? AND parent_id IS NULL
+      `).run(repository.id, name, root.id);
+    }
+  }
+}
+
+initializeCollectionHierarchy();
+
 const userCount = db.prepare("SELECT COUNT(*) AS count FROM users").get().count;
 if (!userCount) {
   const adminEmail = process.env.HUL_ADMIN_EMAIL?.trim();
@@ -112,19 +150,58 @@ const sessions = new Map();
 app.get("/api/stats", (req, res) => {
   res.json({
     resources: db.prepare("SELECT COUNT(*) AS count FROM resources").get().count,
-    collections: db.prepare("SELECT COUNT(*) AS count FROM collections").get().count,
+    collections: db.prepare("SELECT COUNT(*) AS count FROM collections WHERE name <> ?").get(ROOT_COLLECTION_NAME).count,
     subjects: db.prepare("SELECT COUNT(DISTINCT subject) AS count FROM resources").get().count,
     authors: db.prepare("SELECT COUNT(DISTINCT author) AS count FROM resources").get().count
   });
 });
 
+function readCollections(includeRoot) {
+  const rootFilter = includeRoot ? "" : "WHERE c.name <> ?";
+  const query = `
+    WITH RECURSIVE descendants(ancestor_id, descendant_id) AS (
+      SELECT id, id FROM collections
+      UNION ALL
+      SELECT d.ancestor_id, child.id
+      FROM descendants d JOIN collections child ON child.parent_id = d.descendant_id
+    )
+    SELECT c.*, parent.name AS parent_name,
+      (SELECT COUNT(*) FROM collections child WHERE child.parent_id = c.id) AS child_count,
+      COUNT(DISTINCT CASE WHEN r.collection_id = c.id THEN r.id END) AS resource_count,
+      COUNT(DISTINCT r.id) AS total_resource_count
+    FROM collections c
+    LEFT JOIN collections parent ON parent.id = c.parent_id
+    LEFT JOIN descendants d ON d.ancestor_id = c.id
+    LEFT JOIN resources r ON r.collection_id = d.descendant_id
+    ${rootFilter}
+    GROUP BY c.id
+    ORDER BY c.name
+  `;
+  return includeRoot
+    ? db.prepare(query).all()
+    : db.prepare(query).all(ROOT_COLLECTION_NAME);
+}
+
 app.get("/api/collections", (req, res) => {
-  const rows = db.prepare(`
-    SELECT c.*, COUNT(r.id) AS resource_count
-    FROM collections c LEFT JOIN resources r ON r.collection_id = c.id
-    GROUP BY c.id ORDER BY c.name
-  `).all();
-  res.json(rows);
+  res.json(readCollections(false));
+});
+
+app.get("/api/collections/tree", (req, res) => {
+  const rows = readCollections(true);
+  const nodes = rows.map((row) => ({
+    ...row,
+    direct_resource_count: row.resource_count,
+    resource_count: row.total_resource_count,
+    children: []
+  }));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const roots = [];
+  for (const node of nodes) {
+    const parent = byId.get(node.parent_id);
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  }
+  res.json(roots);
 });
 
 app.get("/api/resources", (req, res) => {
@@ -141,7 +218,17 @@ app.get("/api/resources", (req, res) => {
   if (department) { clauses.push("department LIKE ?"); params.push(`%${department}%`); }
   if (type) { clauses.push("type = ?"); params.push(type); }
   if (year) { clauses.push("year = ?"); params.push(Number(year)); }
-  if (collection) { clauses.push("collection_id = ?"); params.push(Number(collection)); }
+  if (collection) {
+    clauses.push(`collection_id IN (
+      WITH RECURSIVE branch(id) AS (
+        SELECT id FROM collections WHERE id = ?
+        UNION ALL
+        SELECT child.id FROM collections child JOIN branch ON child.parent_id = branch.id
+      )
+      SELECT id FROM branch
+    )`);
+    params.push(Number(collection));
+  }
   if (language) { clauses.push("language = ?"); params.push(language); }
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const order = sort === "oldest" ? "year ASC" : sort === "title" ? "title ASC" : "year DESC, title ASC";
@@ -149,8 +236,10 @@ app.get("/api/resources", (req, res) => {
   const pageSize = Math.max(1, Math.min(24, Number(limit)));
   const count = db.prepare(`SELECT COUNT(*) AS count FROM resources ${where}`).get(...params).count;
   const rows = db.prepare(`
-    SELECT r.*, c.name AS collection_name
+    SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name
     FROM resources r JOIN collections c ON c.id = r.collection_id
+    LEFT JOIN collections parent ON parent.id = c.parent_id
+    LEFT JOIN collections root ON root.id = parent.parent_id
     ${where} ORDER BY ${order} LIMIT ? OFFSET ?
   `).all(...params, pageSize, (pageNumber - 1) * pageSize);
   res.json({ rows, total: count, page: pageNumber, pages: Math.ceil(count / pageSize) });
@@ -158,8 +247,10 @@ app.get("/api/resources", (req, res) => {
 
 app.get("/api/resources/:id", (req, res) => {
   const row = db.prepare(`
-    SELECT r.*, c.name AS collection_name
+    SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name
     FROM resources r JOIN collections c ON c.id = r.collection_id
+    LEFT JOIN collections parent ON parent.id = c.parent_id
+    LEFT JOIN collections root ON root.id = parent.parent_id
     WHERE r.id = ?
   `).get(req.params.id);
   if (!row) return res.status(404).json({ error: "Resource not found" });
@@ -200,6 +291,14 @@ function requireSession(req, res, next) {
   activeSession.expiresAt = Date.now() + 8 * 60 * 60 * 1000;
   req.user = activeSession;
   next();
+}
+
+function canAssignCollection(collectionId, existingCollectionId = null) {
+  const collection = db.prepare(`
+    SELECT c.id, EXISTS(SELECT 1 FROM collections child WHERE child.parent_id = c.id) AS has_children
+    FROM collections c WHERE c.id = ?
+  `).get(collectionId);
+  return Boolean(collection && (!collection.has_children || collection.id === existingCollectionId));
 }
 
 app.post("/api/auth/logout", requireSession, (req, res) => {
@@ -243,6 +342,7 @@ app.put("/api/account/preferences", requireSession, (req, res) => {
 app.post("/api/resources", requireAdmin, (req, res) => {
   const fields = ["title","author","abstract","year","subject","department","type","language","collection_id","keywords","identifier","access_level"];
   if (fields.some((field) => !req.body[field] && field !== "identifier")) return res.status(400).json({ error: "Missing required fields" });
+  if (!canAssignCollection(Number(req.body.collection_id))) return res.status(400).json({ error: "Collection must be an assignable leaf category" });
   const result = db.prepare(`
     INSERT INTO resources (title,author,abstract,year,subject,department,type,language,collection_id,keywords,identifier,access_level)
     VALUES (@title,@author,@abstract,@year,@subject,@department,@type,@language,@collection_id,@keywords,@identifier,@access_level)
@@ -251,6 +351,11 @@ app.post("/api/resources", requireAdmin, (req, res) => {
 });
 
 app.put("/api/resources/:id", requireAdmin, (req, res) => {
+  const current = db.prepare("SELECT collection_id FROM resources WHERE id = ?").get(req.params.id);
+  if (!current) return res.status(404).json({ error: "Resource not found" });
+  if (!canAssignCollection(Number(req.body.collection_id), current.collection_id)) {
+    return res.status(400).json({ error: "Collection must be an assignable leaf category" });
+  }
   const result = db.prepare(`
     UPDATE resources SET title=@title, author=@author, abstract=@abstract, year=@year,
     subject=@subject, department=@department, type=@type, language=@language,

@@ -9,8 +9,9 @@ FEATURE IMPLEMENTATION AND VERIFICATION REPORT
 2. Information Architecture and user interface
 - Home, Browse Resources, Communities & Collections, Resource Details, About, Help, and Administration views.
 - The browse page uses keyword search, metadata filters, sorting, and pagination.
-- Six sample collections and seven sample resource records are present in the development database.
-- The collection taxonomy is flat; nested collections are not implemented.
+- Six existing sample collections and seven sample resource records are preserved. A new parent node provides a three-level hierarchy: Digital Library > Institutional Repository > five child collections.
+- The database migration adds collections.parent_id, leaves existing resource IDs and collection_id relationships unchanged, and is safe to run again at startup.
+- GET /api/collections preserves the six-row flat response shape with hierarchy metadata; GET /api/collections/tree returns the nested structure. Parent filters include descendants; administrators assign new records only to leaf collections.
 - Three wireframes are maintained under public/docs/wireframes/.
 
 3. Search and browsing
@@ -21,7 +22,7 @@ FEATURE IMPLEMENTATION AND VERIFICATION REPORT
 - No document file upload or real document download is implemented.
 
 4. Localization
-- English, Afaan Oromo, and Amharic each contain 299 unique, non-empty keys.
+- English, Afaan Oromo, and Amharic each contain 302 unique, non-empty keys.
 - npm test checks dictionary parity, duplicate declarations, literal frontend translation references, and language-controller state.
 - Browser checks covered Home, Browse, About, Help, Resource Details, and the administrator dashboard in all three interface languages.
 - Dictionary completeness is not a substitute for fluent native-speaker review or exhaustive review of every UI state.
@@ -36,10 +37,11 @@ FEATURE IMPLEMENTATION AND VERIFICATION REPORT
 
 6. Verification performed
 Automated:
-- npm test: 3 tests passed, 0 failed.
-- node --check server.js, public/app.js, and public/js/language.js: passed.
-- git diff --check: passed.
-- Isolated API integration check against a disposable SQLite database: 28 checks passed, covering startup, counts, search, combined filters, language filter, sorting, pagination, resource details, registration, language preferences, administrator authorization, CRUD persistence, logout invalidation, and post-logout denial.
+- npm test: 4 tests passed, 0 failed, including a legacy-database hierarchy migration and API regression test.
+- node --check server.js, public/app.js, public/js/language.js, and the three translation files: passed.
+- Legacy SQLite fixture test verifies old collection IDs and resource assignments, parent/child tree, aggregate counts, descendant filters, detail collection paths, rejection of a parent assignment, leaf create/update/delete, and stable hierarchy after restart.
+- The earlier 28-check API integration result belongs to the pre-hierarchy baseline; it was not rerun as the same 28-check script in this task.
+- Final staged and unstaged diff checks and documentation structure checks are recorded in the Final Project Evaluation Report.
 
 Browser:
 - Language switching, page refresh and route persistence.
@@ -49,16 +51,19 @@ Browser:
 - Mobile navigation and filters at 390px.
 - prefers-reduced-motion behavior.
 - Light-only appearance and no loaded theme-switch code.
+- The collection directory's nested visual rendering has not received a manual browser/visual review after this change.
 
 All mutating API/browser verification used a disposable temporary SQLite database. The project's digital-library.sqlite was not changed during these checks.
 
 7. Security and operational limitations
 - This remains an academic prototype, not a production service.
 - Existing local database copies may contain demonstration users; administrator accounts should be rotated before deployment.
-- .gitignore now excludes digital-library.sqlite and node_modules. Index-only removals for the already-tracked database and dependencies are staged for review; the working files remain on disk. No commit or push was made, so GitHub still has the previous revision until approved changes are published.
+- .gitignore excludes SQLite files, .env files, private upload locations, credential/key files, coverage output, and node_modules. At review time, index-only removals for tracked database/dependencies were staged; local copies remained on disk. The user subsequently approved publishing these changes; the new commit does not rewrite earlier history.
 - Session tokens are stored in browser localStorage and sessions live only in server memory. There is no HTTPS configuration, rate limiting, email verification, password reset, or hardened deployment configuration.
 - Resource input validation is basic and should be strengthened before deployment.
 - Resource records are sample content, not verified institutional publications.
 
 8. Pending evaluation
-Recruit at least five real participants from the student, lecturer/academic staff, and researcher groups. Run the tasks in public/docs/testing-tasks.txt and record genuine observations in the blank public/docs/testing-record.csv. No usability results have been fabricated.
+Recruit at least five real participants from the student, lecturer/academic staff, and researcher groups. Follow public/docs/USABILITY_TESTING_GUIDE.md, run the six tasks in public/docs/testing-tasks.txt, and record genuine observations in the blank public/docs/testing-record.csv. No usability results have been fabricated.
+
+Fluent Afaan Oromo and Amharic proofreading is pending; consult public/docs/TRANSLATION_PROOFREADING_REPORT.md. Dictionary key completeness is not semantic approval.

@@ -58,7 +58,7 @@
     <text x="722" y="292" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">Built-in node:sqlite</text>
     <text x="722" y="344" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="14">users</text>
     <text x="722" y="374" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="14">resources</text>
-    <text x="722" y="404" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="14">collections</text>
+    <text x="722" y="404" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="13">collections (parent_id)</text>
     <rect x="722" y="438" width="151" height="22" rx="11" fill="#fff3c4"/>
     <text x="736" y="453" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="11" font-weight="700">RELATIONAL DATABASE</text>
   </g>

@@ -5,11 +5,11 @@ Languages: English (en), Afaan Oromo (om), Amharic (am)
 
 Automated dictionary coverage
 Language | Unique required keys | Non-empty translations | Missing / empty | Coverage
-English | 299 | 299 | 0 | 100% of dictionary keys
-Afaan Oromo | 299 | 299 | 0 | 100% of dictionary keys
-Amharic | 299 | 299 | 0 | 100% of dictionary keys
+English | 302 | 302 | 0 | 100% of dictionary keys
+Afaan Oromo | 302 | 302 | 0 | 100% of dictionary keys
+Amharic | 302 | 302 | 0 | 100% of dictionary keys
 
-The Node test suite checks identical key sets, duplicate declarations, non-empty values, and literal translation references in public/app.js and public/index.html. Runtime HULI18n.coverage() reports missing keys by language. The test does not prove that every possible dynamic or hardcoded text node has been localized.
+The Node test suite checks identical key sets, duplicate declarations, non-empty values, and literal translation references in public/app.js and public/index.html. The additional keys label the new top-level collection and the parent/child assignment validation. Runtime HULI18n.coverage() reports missing keys by language. The test does not prove that every possible dynamic or hardcoded text node has been localized.
 
 Browser verification performed on an isolated local database
 - Home page language switching and language-selector indicator: English, Afaan Oromo, and Amharic.
@@ -21,7 +21,7 @@ Browser verification performed on an isolated local database
 - Resource titles, author names, abstracts, identifiers, and source metadata stayed in their original content language.
 
 Known localization limits
-- Dictionary key completeness is not a guarantee of native-speaker quality. A fluent Afaan Oromo and Amharic reviewer should proofread terminology and grammar before academic submission.
+- Dictionary key completeness is not a guarantee of native-speaker quality. Fluent Afaan Oromo and Amharic proofreading is pending; see public/docs/TRANSLATION_PROOFREADING_REPORT.md for flagged keys.
 - The application has not had a native-speaker or assistive-technology audit.
 - The automated test validates literal t("key") calls and data-i18n attributes. It cannot statically identify every untagged string assembled dynamically at runtime.
 - Academic resource data is not translated because verified translated metadata was not supplied.
