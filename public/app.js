@@ -559,8 +559,9 @@ function openModal(title,html) {
 
 function updateAuthButton() {
   const button=document.querySelector("#login-button");
+  if (!button) return;
   if (appState.auth) {
-    button.textContent=appState.auth.user.role==="admin"?t("nav.dashboard"):appState.auth.user.name;
+    button.textContent=appState.auth.user.role==="admin"?t("nav.profile"):appState.auth.user.name;
     button.onclick=()=>openModal(appState.auth.user.name,`
       <p><strong>${t("nav.profile")}</strong><br>${escapeHtml(appState.auth.user.name)}<br>${escapeHtml(appState.auth.user.email)}</p>
       ${appState.auth.user.role==="admin"?`<button class="primary-button" id="account-dashboard">${t("nav.dashboard")}</button>`:""}
@@ -626,6 +627,7 @@ async function render() {
   }
   initPremiumEffects();
   applyTranslations();
+  updateAuthButton();
 }
 
 document.querySelectorAll("[data-route]").forEach(button=>button.onclick=()=>navigate(button.dataset.route));
