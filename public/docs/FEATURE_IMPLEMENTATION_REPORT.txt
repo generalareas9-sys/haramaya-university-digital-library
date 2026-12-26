@@ -22,7 +22,7 @@ FEATURE IMPLEMENTATION AND VERIFICATION REPORT
 - No document file upload or real document download is implemented.
 
 4. Localization
-- English, Afaan Oromo, and Amharic each contain 302 unique, non-empty keys.
+- English, Afaan Oromo, and Amharic each contain 364 unique, non-empty keys (structural coverage; language quality remains unverified).
 - npm test checks dictionary parity, duplicate declarations, literal frontend translation references, and language-controller state.
 - Browser checks covered Home, Browse, About, Help, Resource Details, and the administrator dashboard in all three interface languages.
 - Dictionary completeness is not a substitute for fluent native-speaker review or exhaustive review of every UI state.
@@ -37,7 +37,7 @@ FEATURE IMPLEMENTATION AND VERIFICATION REPORT
 
 6. Verification performed
 Automated:
-- npm test: 4 tests passed, 0 failed, including a legacy-database hierarchy migration and API regression test.
+- npm test: 5 tests passed, 0 failed after the homepage/account feature update, including legacy database migration, personal-data ownership, and authorization checks.
 - node --check server.js, public/app.js, public/js/language.js, and the three translation files: passed.
 - Legacy SQLite fixture test verifies old collection IDs and resource assignments, parent/child tree, aggregate counts, descendant filters, detail collection paths, rejection of a parent assignment, leaf create/update/delete, and stable hierarchy after restart.
 - The earlier 28-check API integration result belongs to the pre-hierarchy baseline; it was not rerun as the same 28-check script in this task.
@@ -67,3 +67,16 @@ All mutating API/browser verification used a disposable temporary SQLite databas
 Recruit at least five real participants from the student, lecturer/academic staff, and researcher groups. Follow public/docs/USABILITY_TESTING_GUIDE.md, run the six tasks in public/docs/testing-tasks.txt, and record genuine observations in the blank public/docs/testing-record.csv. No usability results have been fabricated.
 
 Fluent Afaan Oromo and Amharic proofreading is pending; consult public/docs/TRANSLATION_PROOFREADING_REPORT.md. Dictionary key completeness is not semantic approval.
+
+9. Distinct homepage and account experiences (2026-12-26)
+- Guests see the public discovery homepage with academic-resource search, subject browsing, featured collections, recently added resources, sign-in and registration actions.
+- Authenticated students, lecturers/staff, and researchers see a personalized portal with a welcome message, library quick actions, accurate saved-resource and recent-view data, latest-added resources, and popular collections ranked by resource counts. No recommendation engine or invented activity is shown.
+- My Library displays only the signed-in user's bookmarks and recently viewed resources. SQLite adds `bookmarks` and `recent_views` tables with foreign keys to both accounts and resources. The APIs require an active session and always scope reads/writes by the authenticated user ID.
+- Resource `created_at` is migrated for existing databases and recorded for new resource creation so “recently added” is ordered by actual record creation time rather than publication year.
+- Administrators get a separate management dashboard with resource CRUD, collection create/edit/delete (deletion requires an empty leaf), user directory and provisioning of student/staff/researcher accounts. The library root cannot be edited or deleted; category cycles and missing parents are rejected.
+- Administrator and personal-library APIs enforce server-side roles/ownership. Account refresh calls `/api/auth/me`; invalid sessions fall back to guest. Logout invokes server-side invalidation, then returns to the guest homepage while retaining the language preference.
+- Added translated interface labels/messages in en/om/am. Each dictionary has 364/364 non-empty keys. Key parity does not verify translation fluency; native-speaker review remains pending.
+- `test/account-experience.test.js` verifies private data ownership, idempotent bookmarking, missing-resource handling, view recording, no privilege escalation for students/staff, admin account provisioning, collection-cycle rejection, non-empty collection deletion protection, latest-added ordering, and logout invalidation.
+- Browser verification on a disposable preview database confirmed guest calls to action, student and lecturer portals, bookmark/recent-view persistence across refresh, a lecturer's denied `/admin` route, an administrator dashboard, administrator-provisioned lecturer role, and Amharic/Afaan Oromo switching and refresh on authenticated pages. Mobile viewport at 375px was checked for no horizontal overflow and working navigation.
+- Guest, signed-in student, and administrator screenshots were captured in the current chat from that disposable preview. The screenshot database and administrator credentials were temporary and not added to the project.
+- No commit or push was made for this feature update. Dictionary key completeness is not semantic approval.
