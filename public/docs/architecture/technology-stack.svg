@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="580" viewBox="0 0 1000 580" role="img" aria-labelledby="title description">
+  <title id="title">Haramaya University Digital Library technology stack</title>
+  <desc id="description">Browser frontend connects to an Express and Node.js API, which reads and writes data in SQLite.</desc>
+  <defs>
+    <linearGradient id="header" x1="0" x2="1">
+      <stop offset="0" stop-color="#09285c"/>
+      <stop offset="1" stop-color="#0759b8"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#09285c" flood-opacity=".12"/>
+    </filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="8" refY="6" orient="auto">
+      <path d="M1 1L9 6 1 11" fill="none" stroke="#0759b8" stroke-width="2"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="580" rx="22" fill="#f2f5fa"/>
+  <rect x="0" y="0" width="1000" height="100" rx="22" fill="url(#header)"/>
+  <path d="M0 78h1000v22H0z" fill="url(#header)"/>
+  <text x="50" y="45" fill="#ffc400" font-family="Segoe UI,Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="2">PROJECT ARCHITECTURE</text>
+  <text x="50" y="75" fill="#fff" font-family="Segoe UI,Arial,sans-serif" font-size="25" font-weight="700">Haramaya University Digital Library</text>
+
+  <g filter="url(#shadow)">
+    <rect x="55" y="150" width="250" height="320" rx="16" fill="#fff"/>
+    <rect x="55" y="150" width="250" height="65" rx="16" fill="#e5eefc"/>
+    <path d="M55 199h250v16H55z" fill="#e5eefc"/>
+    <text x="82" y="190" fill="#003a8c" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="700">Web Frontend</text>
+    <text x="82" y="252" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">HTML</text>
+    <text x="82" y="278" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">Semantic pages and forms</text>
+    <text x="82" y="322" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">CSS</text>
+    <text x="82" y="348" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">Responsive design and motion</text>
+    <text x="82" y="392" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">Vanilla JavaScript</text>
+    <text x="82" y="418" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">UI, search and API integration</text>
+    <rect x="82" y="438" width="70" height="22" rx="11" fill="#fff3c4"/>
+    <text x="96" y="453" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="11" font-weight="700">EN · OM · AM</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="375" y="150" width="250" height="320" rx="16" fill="#fff"/>
+    <rect x="375" y="150" width="250" height="65" rx="16" fill="#e5eefc"/>
+    <path d="M375 199h250v16H375z" fill="#e5eefc"/>
+    <text x="402" y="190" fill="#003a8c" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="700">Application Server</text>
+    <text x="402" y="252" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">Node.js</text>
+    <text x="402" y="278" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">JavaScript runtime</text>
+    <text x="402" y="322" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">Express 5</text>
+    <text x="402" y="348" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">REST-style JSON endpoints</text>
+    <text x="402" y="392" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="16" font-weight="700">Node crypto</text>
+    <text x="402" y="418" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">Scrypt password hashing</text>
+    <rect x="402" y="438" width="103" height="22" rx="11" fill="#e8f4eb"/>
+    <text x="415" y="453" fill="#24633a" font-family="Segoe UI,Arial,sans-serif" font-size="11" font-weight="700">AUTH · API · RBAC</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="695" y="150" width="250" height="320" rx="16" fill="#fff"/>
+    <rect x="695" y="150" width="250" height="65" rx="16" fill="#e5eefc"/>
+    <path d="M695 199h250v16H695z" fill="#e5eefc"/>
+    <text x="722" y="190" fill="#003a8c" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="700">Data Storage</text>
+    <text x="722" y="260" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="18" font-weight="700">SQLite</text>
+    <text x="722" y="292" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">Built-in node:sqlite</text>
+    <text x="722" y="344" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="14">users</text>
+    <text x="722" y="374" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="14">resources</text>
+    <text x="722" y="404" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="14">collections</text>
+    <rect x="722" y="438" width="151" height="22" rx="11" fill="#fff3c4"/>
+    <text x="736" y="453" fill="#09285c" font-family="Segoe UI,Arial,sans-serif" font-size="11" font-weight="700">RELATIONAL DATABASE</text>
+  </g>
+
+  <path d="M315 310h48" stroke="#0759b8" stroke-width="3" marker-end="url(#arrow)"/>
+  <path d="M635 310h48" stroke="#0759b8" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="327" y="290" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="11">HTTP / JSON</text>
+  <text x="647" y="290" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="11">SQL</text>
+  <text x="55" y="525" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13">Academic prototype · demo records only · not an official university service</text>
+</svg>

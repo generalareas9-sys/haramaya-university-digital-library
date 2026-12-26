@@ -1,34 +1,133 @@
 # Haramaya University Digital Library
 
-A responsive, full-stack demonstration digital library for an Information Architecture academic project.
+A responsive full-stack digital library prototype for an Information Architecture academic project. It demonstrates how academic resources can be organized, searched, filtered, and presented through clear information architecture.
 
-## Run
+> **Academic demonstration:** Resource records are sample data and are not verified Haramaya University publications. This prototype is not an official university service.
+
+## Website Preview
+
+![Haramaya University Digital Library homepage](public/docs/screenshots/homepage.png)
+
+## Technology Stack
+
+![Project technology stack diagram](public/docs/architecture/technology-stack.svg)
+
+| Layer | Technology | Use |
+|---|---|---|
+| Runtime | Node.js 24+ | JavaScript runtime and built-in SQLite driver |
+| Backend | Express 5 | Static website, JSON API, authentication and resource administration |
+| Frontend | HTML, CSS, vanilla JavaScript | Responsive pages, interaction, search UI and translations |
+| Database | SQLite (`node:sqlite`) | Users, academic resources and collections |
+| Authentication | Node.js `crypto` (scrypt) | Salted password hashes and server-checked role permissions |
+| Localization | Project translation dictionaries | English, Afaan Oromo and Amharic UI labels |
+
+The only npm runtime dependency is Express. The frontend does not use a framework or external UI component library.
+
+## Features
+
+- Homepage, Browse Resources, Communities & Collections, Resource Details, About, Help and Administration pages
+- Responsive layout, Haramaya-inspired blue-and-gold palette, supplied logo, subtle transitions and reduced-motion support
+- Centralized English, Afaan Oromo and Amharic UI translations with language persistence
+- Search across title, author, subject, keywords and abstract
+- Combined subject, author, department, type, year and collection filters, plus sorting and pagination
+- Resource metadata and related-resource discovery
+- SQLite-backed resource and collection records
+- User registration, login, account menu and server-side logout
+- Role-protected administrator resource create, edit and delete operations
+- Persistent skip navigation, accessible labels, keyboard focus treatment and mobile navigation
+
+## Information Architecture
+
+The prototype applies a hybrid organization strategy:
+
+- **Hierarchical:** Communities, collections and resource categories
+- **Subject-based:** Discipline browsing and subject filters
+- **Chronological:** Publication-year filtering and sorting
+- **Alphabetical:** Title sorting
+- **Task-based:** Search, browse, open a record and manage resources
+
+### Main content groups
+
+- Academic publications and articles
+- Theses and dissertations
+- Books and book chapters
+- Conferences and seminars
+- Other academic resources
+- Institutional repository
+
+Resource metadata includes title, author, abstract, year, subject, department, document type, language, collection, keywords, identifier and access level.
+
+## Architecture
+
+```text
+Browser (HTML / CSS / JavaScript)
+  ├─ Localized UI dictionaries (en / om / am)
+  ├─ Search, filters and page navigation
+  └─ JSON requests
+        ↓
+Express server (server.js)
+  ├─ Public resources and collections API
+  ├─ Authentication and session checks
+  └─ Administrator-only resource changes
+        ↓
+SQLite (digital-library.sqlite)
+  ├─ users
+  ├─ resources
+  └─ collections
+```
+
+### API overview
+
+| Route | Purpose |
+|---|---|
+| `GET /api/stats` | Resource, collection, subject and author totals |
+| `GET /api/collections` | Collections with resource counts |
+| `GET /api/resources` | Search, filtering, sorting and pagination |
+| `GET /api/resources/:id` | Resource detail record |
+| `POST /api/auth/register` | Register an ordinary student account |
+| `POST /api/auth/login` | Sign in and create a server-managed session |
+| `GET /api/auth/me` | Read the current authenticated session |
+| `POST /api/auth/logout` | Invalidate the current server session |
+| `PUT /api/account/preferences` | Save an authenticated user's language preference |
+| `GET /api/admin/users` | List accounts for an administrator |
+| `POST /api/resources` | Create a resource (administrator only) |
+| `PUT /api/resources/:id` | Edit a resource (administrator only) |
+| `DELETE /api/resources/:id` | Delete a resource (administrator only) |
+
+## Run Locally
+
+Requirements: Node.js 24 or later.
 
 ```powershell
 npm install
 npm start
 ```
 
-Open `http://localhost:3000`.
+Open [http://localhost:3000](http://localhost:3000). The SQLite database is created and seeded with clearly identified demonstration records on first launch.
 
-## Demo administrator
+For development with automatic server restarts:
 
-- Email: `admin@haramaya.edu.et`
-- Password: `admin123`
+```powershell
+npm run dev
+```
 
-The credentials are seeded for demonstration only.
+## Project Documentation
 
-## Features
+- [Project plan and IA evidence](public/docs/project-plan.txt)
+- [Requirements traceability matrix](public/docs/requirements-traceability.csv)
+- [User testing tasks](public/docs/testing-tasks.txt)
+- [User testing record template](public/docs/testing-record.csv)
+- [Translation coverage report](public/docs/translation-coverage.txt)
+- [Complete translation report](public/docs/COMPLETE_TRANSLATION_REPORT.txt)
+- [Feature implementation report](public/docs/FEATURE_IMPLEMENTATION_REPORT.txt)
+- [Homepage wireframe](public/docs/wireframes/homepage.svg)
+- [Communities and collections wireframe](public/docs/wireframes/collections.svg)
+- [Search results wireframe](public/docs/wireframes/search-results.svg)
+- [Website screenshot](public/docs/screenshots/homepage.png)
+- [Technology stack diagram](public/docs/architecture/technology-stack.svg)
 
-- SQLite-backed resource and collection records
-- Homepage, browse, collection, resource detail, about, help, and administration pages
-- Keyword search across title, author, subject, keywords, and abstract
-- Subject, document type, and publication-year filters
-- Sorting and pagination
-- CRUD operations for authorized administrators
-- Responsive navigation and accessible form structure
-- Administrator login and role-gated API actions
+## Demo and Security Notes
 
-## Database
+The repository includes a seeded administrator account for local demonstration. Its credentials are intentionally demo-only and must be replaced before any public deployment. Sessions are held in server memory and expire; restarting the server invalidates existing sessions. There is no production deployment hardening, email verification, password reset, rate limiting, file upload, or real document download integration.
 
-The SQLite database is created automatically as `digital-library.sqlite`. Seed records are clearly demonstration records, not verified university publications.
+Do not use real personal data or production credentials with this academic prototype.
