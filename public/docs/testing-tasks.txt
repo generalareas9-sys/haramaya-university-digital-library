@@ -1,0 +1,36 @@
+PRACTICAL USER TESTING TASKS
+
+These tasks are ready for real user evaluation. They must not be reported as completed until testers have performed them.
+
+Task 1: Find an Agriculture publication.
+Location: Homepage or Browse Resources.
+Success: The tester finds at least one visible Agriculture resource.
+
+Task 2: Browse Theses and Dissertations.
+Location: Communities and Collections.
+Success: The tester opens the collection and sees thesis resources or an accurate empty result.
+
+Task 3: Find a publication by an author.
+Location: Homepage or Browse Resources search.
+Success: The tester searches an author name and gets matching results.
+
+Task 4: Filter search results by publication year.
+Location: Browse Resources.
+Success: The tester applies the 2024 filter and sees only matching years.
+
+Task 5: Open a resource and identify metadata.
+Location: Search Results or Browse Resources.
+Success: The tester identifies author, subject, publication year, and document type.
+
+Task 6: Navigate between collections.
+Location: Communities and Collections.
+Success: The tester selects Browse and reaches resources in the chosen collection.
+
+TESTER SELECTION PLAN
+Select at least five people:
+- At least two students
+- At least one lecturer or academic staff member
+- At least one researcher
+- One additional participant from any representative group
+
+Record actual names privately or use agreed anonymized identifiers. Do not invent testing results.
