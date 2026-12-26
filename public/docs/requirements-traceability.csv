@@ -1,0 +1,15 @@
+Requirement,Required evidence,Implemented evidence,Status,Verification
+1,Solve five or more information problems,project-plan.txt and working discovery/navigation/search interfaces,Implemented,Verified by documentation and routes
+2,Identify at least three user groups,project-plan.txt and About page,Implemented,Verify manually
+3,Identify common user tasks,project-plan.txt and Help page,Implemented,Verify manually
+4,Logical categories and subcategories,SQLite collections and browse categories,Implemented,Verified through collections API
+5,Hierarchical classification structure,project-plan.txt hierarchy,Implemented,Verify manually
+6,Selected organization scheme,project-plan.txt and sorting/filtering implementation,Implemented,Verified by search API
+7,Main navigation menu,header navigation in index.html,Implemented,Verified by browser
+8,Navigation structure,Sitemap in project-plan.txt and application routes,Implemented,Verified by routes
+9,Keyword search interface,homepage and browse search plus resources API,Implemented,Verified by combined search API
+10,Relevant search filters,subject,type,year,collection filters,Implemented,Verified by resources API
+11,IA strategy,project-plan.txt and About IA section,Implemented,Verify manually
+12,Homepage and two additional wireframes,SVG wireframes for homepage collections and search results,Implemented,Verified files exist
+13,At least five representative testers,Evaluation templates in testing-record.csv,Planned only,No actual participants claimed
+14,At least five practical tasks,project-plan.txt testing tasks and testing-record.csv,Implemented,Tasks ready for real testing
