@@ -361,3 +361,87 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   #language-button { max-width:48px; overflow:hidden; }
   .language-menu { right:-42px; }
 }
+
+.register-button { height:42px; border:1px solid var(--blue-600); background:#fff; color:var(--blue-700); border-radius:7px; padding:0 12px; font-weight:700; transition:.2s ease; }
+.register-button:hover { background:#edf3fd; transform:translateY(-1px); }
+.account-menu-wrap { position:relative; }
+.account-button { max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.account-menu { width:240px; }
+.account-menu-identity { margin:2px 6px 7px; padding:8px 6px 12px; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.account-menu-identity strong,.account-menu-identity span { display:block; }
+.account-menu-identity span { margin-top:4px; color:var(--muted); font-size:13px; }
+.account-menu [role="menuitem"] { text-align:left; }
+.portal-welcome { background:linear-gradient(110deg,rgba(9,40,92,.98),rgba(7,89,184,.87)),url("/assets/home-reference.png") center 58%/cover; color:#fff; }
+.portal-welcome-inner { max-width:1240px; margin:auto; padding:58px 24px 60px; }
+.portal-welcome .eyebrow { color:#d5e2f5; }
+.portal-welcome h1 { margin:0; font-size:clamp(32px,4vw,48px); line-height:1.15; }
+.portal-welcome p { max-width:670px; color:#e7eef9; font-size:17px; line-height:1.65; }
+.portal-welcome .search-box { margin-top:24px; }
+.portal-container { padding-top:34px; }
+.portal-actions { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:26px; }
+.portal-action { position:relative; display:flex; align-items:center; gap:12px; min-height:72px; border:1px solid var(--border); border-radius:11px; background:#fff; color:var(--blue-900); text-align:left; padding:14px; box-shadow:0 5px 16px rgba(9,40,92,.055); transition:.2s ease; }
+.portal-action:hover { transform:translateY(-3px); border-color:#c8d7ed; box-shadow:var(--shadow); }
+.portal-action > span { display:grid; place-items:center; width:38px; height:38px; border-radius:9px; background:#edf3fd; color:var(--blue-600); font-size:22px; }
+.portal-action strong { flex:1; }
+.portal-action em { color:var(--blue-600); font-style:normal; }
+.portal-summary,.admin-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:38px; }
+.portal-summary > div,.admin-summary > div { min-height:94px; display:flex; flex-direction:column; justify-content:center; gap:5px; background:#f4f7fc; border:1px solid #e6ecf5; border-radius:11px; padding:16px; }
+.portal-summary strong,.admin-summary strong { color:var(--blue-700); font-size:27px; }
+.portal-summary span,.admin-summary span { color:var(--muted); font-size:14px; }
+.portal-empty { border:1px dashed #cfd9e7; border-radius:12px; background:#fafcff; padding:26px; }
+.portal-empty h3 { margin:0 0 6px; color:var(--blue-900); }
+.portal-empty p { color:var(--muted); }
+.resource-card-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; }
+.resource-card-actions .card-action { margin:0; }
+.bookmark-action { min-height:38px; border:1px solid var(--border); border-radius:7px; background:#fff; color:var(--blue-700); padding:7px 10px; font-weight:700; transition:.2s ease; }
+.bookmark-action:hover { border-color:var(--blue-600); background:#edf3fd; }
+.detail-bookmark { margin-top:20px; }
+.profile-card { max-width:720px; margin:auto; border:1px solid var(--border); border-radius:16px; padding:28px; box-shadow:var(--shadow); display:grid; grid-template-columns:72px 1fr; gap:10px 18px; align-items:center; }
+.profile-avatar { width:64px; height:64px; display:grid; place-items:center; border-radius:50%; background:#edf3fd; color:var(--blue-700); font-size:27px; font-weight:800; }
+.profile-card h2,.profile-card p { margin:4px 0; }
+.profile-card .metadata-grid,.profile-note,.profile-card .hero-actions { grid-column:1/-1; }
+.profile-note { color:var(--muted); }
+.admin-welcome { background:linear-gradient(110deg,var(--blue-900),var(--blue-700)); color:#fff; }
+.admin-welcome .container { padding-top:36px; padding-bottom:36px; }
+.admin-welcome .eyebrow { color:#c8d9f3; }
+.admin-welcome h1 { margin:0; font-size:clamp(30px,4vw,42px); }
+.admin-welcome p { margin-bottom:0; color:#e4ecf8; }
+.admin-container { padding-top:28px; }
+.admin-layout { grid-template-columns:210px minmax(0,1fr); align-items:start; }
+.admin-nav { position:sticky; top:96px; }
+.admin-nav > strong { display:block; padding:8px 11px 12px; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:1px; }
+.admin-nav button { cursor:pointer; }
+.admin-summary { margin:0 0 34px; }
+.admin-section { margin:0 0 38px; scroll-margin-top:100px; }
+.admin-section .section-heading { align-items:center; }
+.admin-section .section-heading h2 { margin:0; }
+.admin-section .section-heading p { color:var(--muted); margin:5px 0 0; }
+.admin-table-wrap { overflow:auto; border-radius:10px; }
+.admin-table th { background:#f2f5fa; color:var(--blue-900); }
+.admin-table td { min-width:90px; }
+
+@media (max-width:900px) {
+  .portal-actions { grid-template-columns:repeat(2,1fr); }
+  .admin-layout { grid-template-columns:1fr; }
+  .admin-nav { position:static; display:grid; grid-template-columns:repeat(2,1fr); }
+  .admin-nav > strong { grid-column:1/-1; }
+}
+@media (max-width:600px) {
+  .brand { min-width:0; }
+  .register-button { padding:0 8px; font-size:13px; }
+  .account-button { max-width:112px; padding:0 9px; font-size:13px; }
+  .account-menu { right:-42px; }
+  .portal-welcome-inner { padding:40px 18px; }
+  .portal-actions { grid-template-columns:1fr 1fr; gap:8px; }
+  .portal-action { min-height:90px; align-items:flex-start; flex-direction:column; gap:6px; padding:11px; }
+  .portal-action > span { width:32px; height:32px; }
+  .portal-action em { position:absolute; right:12px; bottom:14px; }
+  .portal-summary,.admin-summary { grid-template-columns:repeat(2,1fr); }
+  .profile-card { grid-template-columns:54px 1fr; padding:20px; }
+  .profile-avatar { width:48px; height:48px; }
+  .admin-nav { grid-template-columns:1fr 1fr; }
+}
+
+.hero { background-image:linear-gradient(112deg,#09285c 0%,#0759b8 68%,#0b3476 100%); }
+.portal-welcome { background:linear-gradient(110deg,#09285c 0%,#0759b8 100%); }
+.page-banner { background-image:linear-gradient(100deg,rgba(9,40,92,.98),rgba(7,89,184,.86)); }
