@@ -1,14 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600">
-<rect width="900" height="600" fill="#fff"/>
-<rect x="30" y="30" width="840" height="60" fill="#eef3fa" stroke="#09285c"/>
-<rect x="30" y="110" width="840" height="55" fill="#dbe8f7" stroke="#0759b8"/>
-<rect x="30" y="185" width="200" height="385" fill="#eef3fa" stroke="#dfe6f0"/>
-<text x="50" y="215" font-family="Arial" font-size="16" fill="#09285c">Search filters</text>
-<rect x="250" y="185" width="620" height="45" fill="#eef3fa" stroke="#dfe6f0"/>
-<g fill="#fff" stroke="#dfe6f0">
-<rect x="250" y="245" width="620" height="95"/><rect x="250" y="350" width="620" height="95"/><rect x="250" y="455" width="620" height="95"/>
-</g>
-<text x="270" y="275" font-family="Arial" font-size="16" fill="#09285c">Title / document type</text>
-<text x="270" y="380" font-family="Arial" font-size="16" fill="#09285c">Title / document type</text>
-<text x="270" y="485" font-family="Arial" font-size="16" fill="#09285c">Title / document type</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650" role="img" aria-labelledby="title desc">
+  <title id="title">Browse and search-results wireframe</title>
+  <desc id="desc">The implemented browse page combines search and metadata filters with result counts, sorting, resource rows, and pagination.</desc>
+  <rect width="1000" height="650" fill="#f2f5fa"/>
+  <rect x="30" y="24" width="940" height="62" rx="8" fill="#fff" stroke="#09285c"/>
+  <text x="50" y="62" font-family="Arial" font-size="16" fill="#09285c">University logo and main navigation</text>
+  <rect x="30" y="102" width="940" height="108" rx="8" fill="#dbe8f7" stroke="#0759b8"/>
+  <text x="58" y="150" font-family="Arial" font-size="24" font-weight="700" fill="#09285c">Browse Resources</text>
+  <text x="58" y="180" font-family="Arial" font-size="14" fill="#09285c">Search and filter academic materials</text>
+  <text x="42" y="238" font-family="Arial" font-size="13" fill="#64748b">Home / Browse Resources</text>
+  <rect x="35" y="260" width="250" height="350" rx="8" fill="#fff" stroke="#dfe6f0"/>
+  <rect x="35" y="260" width="250" height="48" rx="8" fill="#003a8c"/>
+  <text x="55" y="290" font-family="Arial" font-size="16" font-weight="700" fill="#fff">Search filters</text>
+  <g font-family="Arial" font-size="12" fill="#09285c">
+    <text x="53" y="336">Keyword</text><text x="53" y="378">Author</text>
+    <text x="53" y="420">Subject</text><text x="53" y="462">Document type</text>
+    <text x="53" y="504">Publication year</text><text x="53" y="546">Collection / language / department</text>
+  </g>
+  <g fill="#f7f9fd" stroke="#dfe6f0">
+    <rect x="52" y="342" width="215" height="25" rx="4"/><rect x="52" y="384" width="215" height="25" rx="4"/>
+    <rect x="52" y="426" width="215" height="25" rx="4"/><rect x="52" y="468" width="215" height="25" rx="4"/>
+    <rect x="52" y="510" width="215" height="25" rx="4"/><rect x="52" y="552" width="215" height="25" rx="4"/>
+  </g>
+  <rect x="305" y="260" width="660" height="48" rx="8" fill="#edf3fd" stroke="#dfe6f0"/>
+  <text x="325" y="290" font-family="Arial" font-size="14" fill="#09285c">Result count</text>
+  <text x="770" y="290" font-family="Arial" font-size="14" fill="#09285c">Sort: newest / oldest / title A-Z</text>
+  <g fill="#fff" stroke="#dfe6f0">
+    <rect x="305" y="320" width="660" height="80" rx="8"/>
+    <rect x="305" y="412" width="660" height="80" rx="8"/>
+    <rect x="305" y="504" width="660" height="80" rx="8"/>
+  </g>
+  <g font-family="Arial" fill="#09285c">
+    <text x="328" y="350" font-size="15">Resource title | type | year</text><text x="328" y="378" font-size="12">Author | subject | language</text>
+    <text x="328" y="442" font-size="15">Resource title | type | year</text><text x="328" y="470" font-size="12">Author | subject | language</text>
+    <text x="328" y="534" font-size="15">Resource title | type | year</text><text x="328" y="562" font-size="12">Author | subject | language</text>
+  </g>
+  <text x="570" y="624" font-family="Arial" font-size="13" fill="#0759b8">Pagination controls</text>
 </svg>
