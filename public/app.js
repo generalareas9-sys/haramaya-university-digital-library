@@ -725,15 +725,39 @@ function openCollectionForm(collections, collection = null) {
   };
 }
 
+const passwordEyeIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+const passwordEyeOffIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3l18 18"></path><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5.4 0 9.4 4.1 10 7a11.8 11.8 0 0 1-3.1 4.4"></path><path d="M6.6 6.6C4.2 7.9 2.5 10 2 12c.6 2.5 4.6 7 10 7a10.8 10.8 0 0 0 4-.8"></path></svg>`;
+
+function passwordFieldHtml(attributes) {
+  const label = escapeHtml(t("auth.showPassword"));
+  return `<span class="password-input"><input type="password" ${attributes}><button class="password-toggle" type="button" data-password-toggle aria-label="${label}" title="${label}" aria-pressed="false">${passwordEyeIcon}</button></span>`;
+}
+
+function bindPasswordToggles(root = modalContent) {
+  root.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    button.onclick = () => {
+      const input = button.parentElement.querySelector("input");
+      const visible = input.type === "password";
+      const label = t(visible ? "auth.hidePassword" : "auth.showPassword");
+      input.type = visible ? "text" : "password";
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-pressed", String(visible));
+      button.title = label;
+      button.innerHTML = visible ? passwordEyeOffIcon : passwordEyeIcon;
+    };
+  });
+}
+
 function openUserForm() {
   modalContent.innerHTML = `<h2 id="modal-title">${t("admin.createUser")}</h2><form class="auth-form" id="user-form">
     <label>${t("auth.name")}<input name="name" minlength="2" required></label>
     <label>${t("auth.email")}<input name="email" type="email" required></label>
-    <label>${t("auth.password")}<input name="password" type="password" minlength="8" required></label>
+    <label>${t("auth.password")}${passwordFieldHtml('name="password" minlength="8" required')}</label>
     <label>${t("account.role")}<select name="role"><option value="student">${t("account.role.student")}</option><option value="staff">${t("account.role.staff")}</option><option value="researcher">${t("account.role.researcher")}</option></select></label>
     <button class="primary-button" type="submit">${t("admin.createUser")}</button>
   </form>`;
   modal.hidden = false;
+  bindPasswordToggles();
   document.querySelector("#user-form").onsubmit = async (event) => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
@@ -782,7 +806,7 @@ function openResourceForm(collections,resource=null) {
 function loginFormHtml() {
   return `<h2 id="modal-title">${t("auth.login")}</h2><form class="auth-form" id="login-form">
     <label>${t("auth.email")}<input name="email" type="email" autocomplete="username" required></label>
-    <label>${t("auth.password")}<input name="password" type="password" autocomplete="current-password" required></label>
+    <label>${t("auth.password")}${passwordFieldHtml('name="password" autocomplete="current-password" required')}</label>
     <button class="primary-button" type="submit">${t("auth.login")}</button>
     <button class="secondary-button" type="button" id="open-register">${t("auth.register")}</button>
     <p class="muted">${t("auth.demo")}</p>
@@ -793,7 +817,7 @@ function registerFormHtml() {
   return `<h2 id="modal-title">${t("auth.register")}</h2><form class="auth-form" id="register-form">
     <label>${t("auth.name")}<input name="name" minlength="2" required></label>
     <label>${t("auth.email")}<input name="email" type="email" required></label>
-    <label>${t("auth.password")}<input name="password" type="password" minlength="8" required></label>
+    <label>${t("auth.password")}${passwordFieldHtml('name="password" minlength="8" required')}</label>
     <button class="primary-button" type="submit">${t("auth.register")}</button>
   </form>`;
 }
@@ -801,6 +825,7 @@ function registerFormHtml() {
 function openModal(title,html) {
   modalContent.innerHTML = html.includes("id=\"modal-title\"") ? html : `<h2 id="modal-title">${escapeHtml(title)}</h2>${html}`;
   modal.hidden=false;
+  bindPasswordToggles();
   document.querySelector("#open-register")?.addEventListener("click",()=>openModal(t("auth.register"),registerFormHtml()));
   if (document.querySelector("#login-form")) {
     document.querySelector("#login-form").onsubmit=async(event)=>{
