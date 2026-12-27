@@ -4,9 +4,9 @@
 
 ## Scope and method
 
-The English, Afaan Oromo, and Amharic dictionaries were inspected for key parity, empty values, terminology consistency, likely meaning mismatches, and the new classification and account-experience labels. Automated checks confirm the same **364 unique, non-empty keys** in each dictionary. Structural coverage does not demonstrate translation quality.
+The English, Afaan Oromo, and Amharic dictionaries were inspected for key parity, empty values, terminology consistency, likely meaning mismatches, and the new classification and account-experience labels. Automated checks confirm the same **366 unique, non-empty keys** in each dictionary. Structural coverage does not demonstrate translation quality.
 
-The English dictionary is the source interface. Afaan Oromo and Amharic strings still require fluent-speaker proofreading across all 364 keys. The keys below are the highest-priority items noticed during this non-native review; they are not an exhaustive list of every phrase that might need editing.
+The English dictionary is the source interface. Afaan Oromo and Amharic strings still require fluent-speaker proofreading across all 366 keys. The keys below are the highest-priority items noticed during this non-native review; they are not an exhaustive list of every phrase that might need editing.
 
 ## Priority review list
 
@@ -37,8 +37,8 @@ The English dictionary is the source interface. Afaan Oromo and Amharic strings 
 
 | Locale | Dictionary key coverage | Fluent review | Reviewer/date |
 |---|---:|---|---|
-| English (`en`) | 364/364 non-empty keys | Source copy review still recommended | Not recorded |
-| Afaan Oromo (`om`) | 364/364 non-empty keys | **Pending** | Not recorded |
-| Amharic (`am`) | 364/364 non-empty keys | **Pending** | Not recorded |
+| English (`en`) | 366/366 non-empty keys | Source copy review still recommended | Not recorded |
+| Afaan Oromo (`om`) | 366/366 non-empty keys | **Pending** | Not recorded |
+| Amharic (`am`) | 366/366 non-empty keys | **Pending** | Not recorded |
 
 Do not mark a locale approved until a fluent reviewer has checked the complete interface dictionary in context and any corrections have been re-tested in the application.
