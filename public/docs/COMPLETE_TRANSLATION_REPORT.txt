@@ -2,9 +2,9 @@ COMPLETE MULTILINGUAL IMPLEMENTATION REPORT
 
 Coverage table
 Language | Interface dictionaries | Translation keys present | Missing/empty keys | Key coverage
-English | public/js/translations/en.js | 364/364 | 0 | 100%
-Afaan Oromo | public/js/translations/om.js | 364/364 | 0 | 100%
-Amharic | public/js/translations/am.js | 364/364 | 0 | 100%
+English | public/js/translations/en.js | 366/366 | 0 | 100%
+Afaan Oromo | public/js/translations/om.js | 366/366 | 0 | 100%
+Amharic | public/js/translations/am.js | 366/366 | 0 | 100%
 
 Verification evidence
 - npm test: dictionary parity, duplicate declarations, non-empty string values, literal frontend key references, and language-controller state tests.
