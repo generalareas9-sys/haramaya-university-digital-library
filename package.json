@@ -6,13 +6,21 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:init": "node scripts/init-db.js",
+    "db:seed": "node scripts/init-db.js --seed",
+    "migrate": "node scripts/migrate-sqlite-to-pg.js",
+    "migrate:dry-run": "node scripts/migrate-sqlite-to-pg.js --dry-run"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
   }
 }
