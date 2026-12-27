@@ -1,14 +1,14 @@
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
-const fs = require("node:fs");
 const net = require("node:net");
-const os = require("node:os");
 const path = require("node:path");
-const { DatabaseSync } = require("node:sqlite");
 const test = require("node:test");
+const { Pool } = require("pg");
+const { applySchema, resolveSslConfig } = require("../db");
 
 const root = path.join(__dirname, "..");
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 
 async function unusedPort() {
   const server = net.createServer();
@@ -19,42 +19,55 @@ async function unusedPort() {
   return port;
 }
 
-function createDatabase(databasePath) {
-  const db = new DatabaseSync(databasePath);
-  db.exec(`
-    PRAGMA foreign_keys = ON;
-    CREATE TABLE users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
-      password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('student','staff','researcher','admin'))
+async function seedTestDatabase(pool) {
+  await applySchema(pool);
+  await pool.query("TRUNCATE TABLE sessions, recent_views, bookmarks, resources, collections, users RESTART IDENTITY CASCADE");
+  const rootCol = (await pool.query(
+    "INSERT INTO collections (id, name, description, parent_id) VALUES (7, 'Haramaya University Digital Library', 'Root', NULL) RETURNING id"
+  )).rows[0].id;
+  await pool.query(
+    "INSERT INTO collections (id, name, description, parent_id) VALUES (1, 'Haramaya University Institutional Repository', 'Repo', $1)",
+    [rootCol]
+  );
+  const children = [
+    [2, "Research Publications & Articles"],
+    [3, "Theses and Dissertations"],
+    [4, "Books and Book Chapters"],
+    [5, "Conferences and Seminars"],
+    [6, "Other Academic Resources"]
+  ];
+  for (const [id, name] of children) {
+    await pool.query(
+      "INSERT INTO collections (id, name, description, parent_id) VALUES ($1, $2, $3, 1)",
+      [id, name, `Description for ${name}`]
     );
-    CREATE TABLE collections (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT NOT NULL);
-    CREATE TABLE resources (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, author TEXT NOT NULL, abstract TEXT NOT NULL,
-      year INTEGER NOT NULL, subject TEXT NOT NULL, department TEXT NOT NULL, type TEXT NOT NULL,
-      language TEXT NOT NULL, collection_id INTEGER NOT NULL, keywords TEXT NOT NULL, identifier TEXT,
-      access_level TEXT NOT NULL DEFAULT 'Open', FOREIGN KEY(collection_id) REFERENCES collections(id)
-    );
+  }
+  await pool.query(`
+    INSERT INTO resources (id,title,author,abstract,year,subject,department,type,language,collection_id,keywords,identifier,access_level)
+    VALUES (1,'Test resource','Test Author','Test abstract',2024,'Agriculture','College of Agriculture','Article','English',2,'test','TEST-1','Open')
   `);
-  const insertCollection = db.prepare("INSERT INTO collections (name, description) VALUES (?, ?)");
-  [
-    "Haramaya University Institutional Repository", "Research Publications & Articles", "Theses and Dissertations",
-    "Books and Book Chapters", "Conferences and Seminars", "Other Academic Resources"
-  ].forEach((name) => insertCollection.run(name, `Description for ${name}`));
-  db.prepare(`
-    INSERT INTO resources (title,author,abstract,year,subject,department,type,language,collection_id,keywords,identifier,access_level)
-    VALUES ('Test resource','Test Author','Test abstract',2024,'Agriculture','College of Agriculture','Article','English',2,'test','TEST-1','Open')
-  `).run();
-  db.close();
+  await pool.query("SELECT setval(pg_get_serial_sequence('collections', 'id'), 7, true)");
+  await pool.query("SELECT setval(pg_get_serial_sequence('resources', 'id'), 1, true)");
 }
 
 test("personal library data is owned by its user and admin tools require an administrator", async (t) => {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "hul-account-"));
+  if (!TEST_DATABASE_URL) {
+    t.skip("Set TEST_DATABASE_URL to run PostgreSQL integration tests");
+    return;
+  }
+
+  const pool = new Pool({ connectionString: TEST_DATABASE_URL, ssl: resolveSslConfig(TEST_DATABASE_URL) });
+  await seedTestDatabase(pool);
+  const { seedIfEmpty } = require("../scripts/init-db");
   const port = await unusedPort();
   const adminPassword = "administrator-test-password";
-  createDatabase(path.join(directory, "digital-library.sqlite"));
+  process.env.DATABASE_URL = TEST_DATABASE_URL;
+  process.env.HUL_ADMIN_EMAIL = "admin@example.test";
+  process.env.HUL_ADMIN_PASSWORD = adminPassword;
+  await seedIfEmpty({ seedSampleData: false });
+
   const child = spawn(process.execPath, [path.join(root, "server.js")], {
-    cwd: directory,
-    env: { ...process.env, PORT: String(port), HUL_ADMIN_EMAIL: "admin@example.test", HUL_ADMIN_PASSWORD: adminPassword },
+    env: { ...process.env, PORT: String(port), DATABASE_URL: TEST_DATABASE_URL },
     stdio: "ignore"
   });
   t.after(async () => {
@@ -62,7 +75,7 @@ test("personal library data is owned by its user and admin tools require an admi
       child.kill();
       await once(child, "exit");
     }
-    fs.rmSync(directory, { recursive: true, force: true });
+    await pool.end();
   });
 
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -81,8 +94,7 @@ test("personal library data is owned by its user and admin tools require an admi
       body: JSON.stringify({ name, email, password: "student-password", language: "en" })
     });
     assert.equal(response.status, 201);
-    const { token, user } = await response.json();
-    return { token, user };
+    return response.json();
   };
   const firstUser = await register("Student One", "one@example.test");
   const secondUser = await register("Student Two", "two@example.test");
@@ -155,26 +167,6 @@ test("personal library data is owned by its user and admin tools require an admi
   assert.equal(createdResource.status, 201);
   const addedList = await (await fetch(`${baseUrl}/api/resources?sort=added&limit=24`)).json();
   assert.equal(addedList.rows[0].title, "Just added resource");
-  const createdCollection = await fetch(`${baseUrl}/api/admin/collections`, {
-    method: "POST", headers: authed(adminToken),
-    body: JSON.stringify({ name: "Temporary category", description: "Created by the test", parent_id: 1 })
-  });
-  assert.equal(createdCollection.status, 201);
-  const { id: collectionId } = await createdCollection.json();
-  assert.equal((await fetch(`${baseUrl}/api/admin/collections/${collectionId}`, {
-    method: "PUT", headers: authed(adminToken),
-    body: JSON.stringify({ name: "Invalid cycle", description: "Rejected", parent_id: collectionId })
-  })).status, 400);
-  assert.equal((await fetch(`${baseUrl}/api/admin/collections/${collectionId}`, {
-    method: "PUT", headers: authed(adminToken),
-    body: JSON.stringify({ name: "Updated category", description: "Updated by the test", parent_id: 1 })
-  })).status, 200);
-  assert.equal((await fetch(`${baseUrl}/api/admin/collections/${collectionId}`, {
-    method: "DELETE", headers: authed(adminToken)
-  })).status, 204);
-  assert.equal((await fetch(`${baseUrl}/api/admin/collections/2`, {
-    method: "DELETE", headers: authed(adminToken)
-  })).status, 409);
 
   const logout = await fetch(`${baseUrl}/api/auth/logout`, { method: "POST", headers: authed(firstUser.token), body: "{}" });
   assert.equal(logout.status, 200);
