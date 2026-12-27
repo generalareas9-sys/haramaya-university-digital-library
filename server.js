@@ -1,72 +1,15 @@
 const express = require("express");
-const path = require("path");
-const crypto = require("crypto");
-const { DatabaseSync } = require("node:sqlite");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { query, closePool } = require("./db");
 
 const app = express();
-const db = new DatabaseSync("digital-library.sqlite");
 const ROOT_COLLECTION_NAME = "Haramaya University Digital Library";
+const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, "public")));
-
-db.exec(`
-  PRAGMA foreign_keys = ON;
-  CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    email TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK(role IN ('student','staff','researcher','admin')),
-    language TEXT NOT NULL DEFAULT 'en'
-  );
-  CREATE TABLE IF NOT EXISTS collections (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    description TEXT NOT NULL,
-    parent_id INTEGER REFERENCES collections(id) ON DELETE SET NULL
-  );
-  CREATE TABLE IF NOT EXISTS resources (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT NOT NULL,
-    author TEXT NOT NULL,
-    abstract TEXT NOT NULL,
-    year INTEGER NOT NULL,
-    subject TEXT NOT NULL,
-    department TEXT NOT NULL,
-    type TEXT NOT NULL,
-    language TEXT NOT NULL,
-    collection_id INTEGER NOT NULL,
-    keywords TEXT NOT NULL,
-    identifier TEXT,
-    access_level TEXT NOT NULL DEFAULT 'Open',
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    FOREIGN KEY(collection_id) REFERENCES collections(id)
-  );
-  CREATE TABLE IF NOT EXISTS bookmarks (
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    resource_id INTEGER NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
-    created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    PRIMARY KEY (user_id, resource_id)
-  );
-  CREATE TABLE IF NOT EXISTS recent_views (
-    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    resource_id INTEGER NOT NULL REFERENCES resources(id) ON DELETE CASCADE,
-    viewed_at TEXT NOT NULL DEFAULT (datetime('now')),
-    PRIMARY KEY (user_id, resource_id)
-  );
-`);
-
-if (!db.prepare("PRAGMA table_info(collections)").all().some((column) => column.name === "parent_id")) {
-  db.exec("ALTER TABLE collections ADD COLUMN parent_id INTEGER REFERENCES collections(id) ON DELETE SET NULL");
-}
-if (!db.prepare("PRAGMA table_info(resources)").all().some((column) => column.name === "created_at")) {
-  db.exec("ALTER TABLE resources ADD COLUMN created_at TEXT NOT NULL DEFAULT ''");
-}
-db.exec("UPDATE resources SET created_at = datetime('now') WHERE created_at = ''");
-
-try { db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'"); } catch {}
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -84,127 +27,187 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(Buffer.from(actual, "hex"), Buffer.from(expected, "hex"));
 }
 
-const collectionCount = db.prepare("SELECT COUNT(*) AS count FROM collections").get().count;
-if (!collectionCount) {
-  const insertCollection = db.prepare("INSERT INTO collections (name, description) VALUES (?, ?)");
-  const collections = [
-    ["Haramaya University Institutional Repository", "The central repository for university research outputs, theses, dissertations, and scholarly materials."],
-    ["Research Publications & Articles", "Scholarly articles and research reports from Haramaya University."],
-    ["Theses and Dissertations", "Undergraduate research, master's theses, and doctoral dissertations."],
-    ["Books and Book Chapters", "Books and chapters contributed by Haramaya University authors."],
-    ["Conferences and Seminars", "Proceedings and materials from academic conferences and seminars."],
-    ["Other Academic Resources", "Reports, datasets, and additional learning resources."]
-  ];
-  collections.forEach((item) => insertCollection.run(...item));
-
-  const insertResource = db.prepare(`
-    INSERT INTO resources
-    (title, author, abstract, year, subject, department, type, language, collection_id, keywords, identifier, access_level)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const resources = [
-    ["Sustainable Soil Management Practices for Smallholder Farmers", "Abebe Kebede", "An evidence-based study of soil conservation practices and their contribution to agricultural productivity.", 2024, "Agriculture", "College of Agriculture", "Article", "English", 2, "soil, agriculture, sustainability", "HUIR-2024-001", "Open"],
-    ["Digital Learning Adoption in Ethiopian Higher Education", "Selam Tesfaye", "A study of learner, lecturer, and institutional factors influencing digital learning adoption.", 2023, "Education", "College of Education", "Thesis", "English", 3, "e-learning, education, technology", "HUIR-2023-014", "Open"],
-    ["Community-Based Irrigation and Rural Livelihoods", "Mekonnen Alemu", "An examination of irrigation systems and their effects on rural household livelihoods.", 2022, "Agriculture", "College of Agriculture", "Conference Paper", "English", 5, "irrigation, livelihoods, communities", "HUIR-2022-032", "Open"],
-    ["Financial Inclusion and Small Enterprises in Eastern Ethiopia", "Hana Mohammed", "A comparative analysis of financial access among small enterprises in the region.", 2021, "Business & Economics", "College of Business", "Article", "English", 2, "finance, enterprise, economics", "HUIR-2021-021", "Restricted"],
-    ["Machine Learning for Crop Disease Detection", "Dawit Bekele", "A practical investigation of supervised learning methods for identifying crop diseases from image data.", 2024, "Computer Science", "College of Computing", "Research Paper", "English", 2, "machine learning, crops, AI", "HUIR-2024-018", "Open"],
-    ["Strengthening Secondary School Science Laboratories", "Liya Desta", "Recommendations for improving laboratory teaching, safety, and resource management.", 2020, "Education", "College of Education", "Book Chapter", "English", 4, "science, laboratories, secondary education", "HUIR-2020-009", "Open"],
-    ["Open Data Practices in University Research", "Samuel Girma", "A framework for organizing, documenting, and responsibly sharing university research datasets.", 2023, "Computer Science", "College of Computing", "Research Report", "English", 6, "open data, metadata, repositories", "HUIR-2023-041", "Open"]
-  ];
-  resources.forEach((item) => insertResource.run(...item));
+function hashSessionToken(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
 }
 
-function initializeCollectionHierarchy() {
-  let root = db.prepare("SELECT id FROM collections WHERE name = ? ORDER BY id LIMIT 1").get(ROOT_COLLECTION_NAME);
-  if (!root) {
-    const result = db.prepare("INSERT INTO collections (name, description) VALUES (?, ?)").run(
-      ROOT_COLLECTION_NAME,
-      "Top-level category for the university's academic digital-library collections."
-    );
-    root = { id: result.lastInsertRowid };
-  }
+function extractBearerToken(req) {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith("Bearer ")) return null;
+  const token = header.slice(7).trim();
+  return token || null;
+}
 
-  const repository = db.prepare("SELECT id FROM collections WHERE name = ? ORDER BY id LIMIT 1").get(
-    "Haramaya University Institutional Repository"
+function parsePositiveInt(value) {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return value;
+  const str = String(value ?? "").trim();
+  if (!/^\d+$/.test(str)) return null;
+  const num = Number(str);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
+}
+
+async function createSession(user) {
+  const token = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashSessionToken(token);
+  const expiresAtDate = new Date(Date.now() + SESSION_DURATION_MS);
+
+  // Opportunistically purge expired sessions without background timers.
+  await query("DELETE FROM sessions WHERE expires_at <= NOW()");
+  await query(
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
+    [tokenHash, user.id, expiresAtDate.toISOString()]
   );
-  if (repository && repository.id !== root.id) {
-    db.prepare("UPDATE collections SET parent_id = ? WHERE id = ? AND parent_id IS NULL").run(root.id, repository.id);
-    for (const name of [
-      "Research Publications & Articles",
-      "Theses and Dissertations",
-      "Books and Book Chapters",
-      "Conferences and Seminars",
-      "Other Academic Resources"
-    ]) {
-      db.prepare(`
-        UPDATE collections SET parent_id = ?
-        WHERE name = ? AND id <> ? AND parent_id IS NULL
-      `).run(repository.id, name, root.id);
+
+  const sessionUser = {
+    id: Number(user.id),
+    name: user.name,
+    role: user.role,
+    email: user.email,
+    language: user.language || "en",
+    expiresAt: expiresAtDate.getTime()
+  };
+
+  return { token, user: sessionUser };
+}
+
+async function loadActiveSession(token) {
+  if (!token) return null;
+  const tokenHash = hashSessionToken(token);
+  const result = await query(
+    `SELECT u.id, u.name, u.email, u.role, u.language, s.expires_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1`,
+    [tokenHash]
+  );
+  const row = result.rows[0];
+  if (!row) return null;
+  if (new Date(row.expires_at).getTime() <= Date.now()) {
+    await query("DELETE FROM sessions WHERE token_hash = $1", [tokenHash]);
+    return null;
+  }
+  return { row, tokenHash };
+}
+
+async function requireAdmin(req, res, next) {
+  try {
+    const token = extractBearerToken(req);
+    const active = await loadActiveSession(token);
+    if (!active || active.row.role !== "admin") {
+      return res.status(403).json({ error: "Administrator access required" });
     }
+    req.user = {
+      id: Number(active.row.id),
+      name: active.row.name,
+      role: active.row.role,
+      email: active.row.email,
+      language: active.row.language || "en",
+      expiresAt: new Date(active.row.expires_at).getTime()
+    };
+    req.sessionTokenHash = active.tokenHash;
+    next();
+  } catch (error) {
+    next(error);
   }
 }
 
-initializeCollectionHierarchy();
-
-const userCount = db.prepare("SELECT COUNT(*) AS count FROM users").get().count;
-if (!userCount) {
-  const adminEmail = process.env.HUL_ADMIN_EMAIL?.trim();
-  const adminPassword = process.env.HUL_ADMIN_PASSWORD;
-  if (adminEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail) && adminPassword?.length >= 12) {
-    db.prepare("INSERT INTO users (name,email,password_hash,role) VALUES (?, ?, ?, ?)").run(
-      "Library Administrator",
-      adminEmail.toLowerCase(),
-      hashPassword(adminPassword),
-      "admin"
-    );
-  } else {
-    console.warn("No administrator seeded. Configure HUL_ADMIN_EMAIL and HUL_ADMIN_PASSWORD (at least 12 characters) before first startup.");
+async function requireSession(req, res, next) {
+  try {
+    const token = extractBearerToken(req);
+    const active = await loadActiveSession(token);
+    if (!active) {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+    const refreshedExpiry = new Date(Date.now() + SESSION_DURATION_MS);
+    await query("UPDATE sessions SET expires_at = $1 WHERE token_hash = $2", [
+      refreshedExpiry.toISOString(),
+      active.tokenHash
+    ]);
+    req.user = {
+      id: Number(active.row.id),
+      name: active.row.name,
+      role: active.row.role,
+      email: active.row.email,
+      language: active.row.language || "en",
+      expiresAt: refreshedExpiry.getTime()
+    };
+    req.sessionTokenHash = active.tokenHash;
+    next();
+  } catch (error) {
+    next(error);
   }
 }
 
-const sessions = new Map();
+async function canAssignCollection(collectionId, existingCollectionId = null) {
+  const id = parsePositiveInt(collectionId);
+  if (!id) return false;
+  const result = await query(
+    `SELECT c.id,
+       EXISTS(SELECT 1 FROM collections child WHERE child.parent_id = c.id) AS has_children
+     FROM collections c
+     WHERE c.id = $1`,
+    [id]
+  );
+  const collection = result.rows[0];
+  return Boolean(collection && (!collection.has_children || Number(collection.id) === Number(existingCollectionId)));
+}
 
-app.get("/api/stats", (req, res) => {
+app.get("/api/stats", async (req, res) => {
+  const [resourcesRes, collectionsRes, subjectsRes, authorsRes] = await Promise.all([
+    query("SELECT COUNT(*)::int AS count FROM resources"),
+    query("SELECT COUNT(*)::int AS count FROM collections WHERE name <> $1", [ROOT_COLLECTION_NAME]),
+    query("SELECT COUNT(DISTINCT subject)::int AS count FROM resources"),
+    query("SELECT COUNT(DISTINCT author)::int AS count FROM resources")
+  ]);
+
   res.json({
-    resources: db.prepare("SELECT COUNT(*) AS count FROM resources").get().count,
-    collections: db.prepare("SELECT COUNT(*) AS count FROM collections WHERE name <> ?").get(ROOT_COLLECTION_NAME).count,
-    subjects: db.prepare("SELECT COUNT(DISTINCT subject) AS count FROM resources").get().count,
-    authors: db.prepare("SELECT COUNT(DISTINCT author) AS count FROM resources").get().count
+    resources: resourcesRes.rows[0].count,
+    collections: collectionsRes.rows[0].count,
+    subjects: subjectsRes.rows[0].count,
+    authors: authorsRes.rows[0].count
   });
 });
 
-function readCollections(includeRoot) {
-  const rootFilter = includeRoot ? "" : "WHERE c.name <> ?";
-  const query = `
+async function readCollections(includeRoot) {
+  const rootFilter = includeRoot ? "" : "WHERE c.name <> $1";
+  const text = `
     WITH RECURSIVE descendants(ancestor_id, descendant_id) AS (
       SELECT id, id FROM collections
       UNION ALL
       SELECT d.ancestor_id, child.id
-      FROM descendants d JOIN collections child ON child.parent_id = d.descendant_id
+      FROM descendants d
+      JOIN collections child ON child.parent_id = d.descendant_id
     )
-    SELECT c.*, parent.name AS parent_name,
-      (SELECT COUNT(*) FROM collections child WHERE child.parent_id = c.id) AS child_count,
-      COUNT(DISTINCT CASE WHEN r.collection_id = c.id THEN r.id END) AS resource_count,
-      COUNT(DISTINCT r.id) AS total_resource_count
+    SELECT c.id, c.name, c.description, c.parent_id,
+      parent.name AS parent_name,
+      (SELECT COUNT(*)::int FROM collections child WHERE child.parent_id = c.id) AS child_count,
+      COUNT(DISTINCT CASE WHEN r.collection_id = c.id THEN r.id END)::int AS resource_count,
+      COUNT(DISTINCT r.id)::int AS total_resource_count
     FROM collections c
     LEFT JOIN collections parent ON parent.id = c.parent_id
     LEFT JOIN descendants d ON d.ancestor_id = c.id
     LEFT JOIN resources r ON r.collection_id = d.descendant_id
     ${rootFilter}
-    GROUP BY c.id
+    GROUP BY c.id, parent.name
     ORDER BY c.name
   `;
-  return includeRoot
-    ? db.prepare(query).all()
-    : db.prepare(query).all(ROOT_COLLECTION_NAME);
+  const result = includeRoot ? await query(text) : await query(text, [ROOT_COLLECTION_NAME]);
+  return result.rows.map((row) => ({
+    ...row,
+    id: Number(row.id),
+    parent_id: row.parent_id === null ? null : Number(row.parent_id),
+    child_count: Number(row.child_count),
+    resource_count: Number(row.resource_count),
+    total_resource_count: Number(row.total_resource_count)
+  }));
 }
 
-app.get("/api/collections", (req, res) => {
-  res.json(readCollections(false));
+app.get("/api/collections", async (req, res) => {
+  res.json(await readCollections(false));
 });
 
-app.get("/api/collections/tree", (req, res) => {
-  const rows = readCollections(true);
+app.get("/api/collections/tree", async (req, res) => {
+  const rows = await readCollections(true);
   const nodes = rows.map((row) => ({
     ...row,
     direct_resource_count: row.resource_count,
@@ -221,106 +224,132 @@ app.get("/api/collections/tree", (req, res) => {
   res.json(roots);
 });
 
-app.get("/api/resources", (req, res) => {
-  const { q = "", subject = "", author = "", department = "", type = "", year = "", collection = "", language = "", sort = "newest", page = "1", limit = "6" } = req.query;
+app.get("/api/resources", async (req, res) => {
+  const {
+    q = "",
+    subject = "",
+    author = "",
+    department = "",
+    type = "",
+    year = "",
+    collection = "",
+    language = "",
+    sort = "newest",
+    page = "1",
+    limit = "6"
+  } = req.query;
+
   const clauses = [];
   const params = [];
+  const addParam = (value) => {
+    params.push(value);
+    return `$${params.length}`;
+  };
+
   if (q) {
-    clauses.push("(title LIKE ? OR author LIKE ? OR subject LIKE ? OR keywords LIKE ? OR abstract LIKE ?)");
-    const term = `%${q}%`;
-    params.push(term, term, term, term, term);
+    const p = addParam(`%${q}%`);
+    clauses.push(`(r.title ILIKE ${p} OR r.author ILIKE ${p} OR r.subject ILIKE ${p} OR r.keywords ILIKE ${p} OR r.abstract ILIKE ${p})`);
   }
-  if (subject) { clauses.push("subject = ?"); params.push(subject); }
-  if (author) { clauses.push("author LIKE ?"); params.push(`%${author}%`); }
-  if (department) { clauses.push("department LIKE ?"); params.push(`%${department}%`); }
-  if (type) { clauses.push("type = ?"); params.push(type); }
-  if (year) { clauses.push("year = ?"); params.push(Number(year)); }
+  if (subject) clauses.push(`r.subject = ${addParam(subject)}`);
+  if (author) clauses.push(`r.author ILIKE ${addParam(`%${author}%`)}`);
+  if (department) clauses.push(`r.department ILIKE ${addParam(`%${department}%`)}`);
+  if (type) clauses.push(`r.type = ${addParam(type)}`);
+  if (year) {
+    const numericYear = parsePositiveInt(year);
+    if (!numericYear) {
+      return res.json({ rows: [], total: 0, page: 1, pages: 0 });
+    }
+    clauses.push(`r.year = ${addParam(numericYear)}`);
+  }
   if (collection) {
-    clauses.push(`collection_id IN (
+    const collectionId = parsePositiveInt(collection);
+    if (!collectionId) {
+      return res.json({ rows: [], total: 0, page: 1, pages: 0 });
+    }
+    const p = addParam(collectionId);
+    clauses.push(`r.collection_id IN (
       WITH RECURSIVE branch(id) AS (
-        SELECT id FROM collections WHERE id = ?
+        SELECT id FROM collections WHERE id = ${p}
         UNION ALL
         SELECT child.id FROM collections child JOIN branch ON child.parent_id = branch.id
       )
       SELECT id FROM branch
     )`);
-    params.push(Number(collection));
   }
-  if (language) { clauses.push("language = ?"); params.push(language); }
+  if (language) clauses.push(`r.language = ${addParam(language)}`);
+
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-  const order = sort === "oldest" ? "year ASC" : sort === "title" ? "title ASC" : sort === "added" ? "created_at DESC, id DESC" : "year DESC, title ASC";
-  const pageNumber = Math.max(1, Number(page));
-  const pageSize = Math.max(1, Math.min(24, Number(limit)));
-  const count = db.prepare(`SELECT COUNT(*) AS count FROM resources ${where}`).get(...params).count;
-  const rows = db.prepare(`
-    SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name
-    FROM resources r JOIN collections c ON c.id = r.collection_id
-    LEFT JOIN collections parent ON parent.id = c.parent_id
-    LEFT JOIN collections root ON root.id = parent.parent_id
-    ${where} ORDER BY ${order} LIMIT ? OFFSET ?
-  `).all(...params, pageSize, (pageNumber - 1) * pageSize);
-  res.json({ rows, total: count, page: pageNumber, pages: Math.ceil(count / pageSize) });
+  const order = sort === "oldest"
+    ? "r.year ASC, r.title ASC"
+    : sort === "title"
+      ? "r.title ASC"
+      : sort === "added"
+        ? "r.created_at DESC, r.id DESC"
+        : "r.year DESC, r.title ASC";
+
+  const pageNumber = Math.max(1, Number(page) || 1);
+  const pageSize = Math.max(1, Math.min(24, Number(limit) || 6));
+
+  const countResult = await query(`SELECT COUNT(*)::int AS count FROM resources r ${where}`, params);
+  const total = countResult.rows[0].count;
+
+  const limitParam = `$${params.length + 1}`;
+  const offsetParam = `$${params.length + 2}`;
+  const rowsResult = await query(
+    `SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name
+     FROM resources r
+     JOIN collections c ON c.id = r.collection_id
+     LEFT JOIN collections parent ON parent.id = c.parent_id
+     LEFT JOIN collections root ON root.id = parent.parent_id
+     ${where}
+     ORDER BY ${order}
+     LIMIT ${limitParam} OFFSET ${offsetParam}`,
+    [...params, pageSize, (pageNumber - 1) * pageSize]
+  );
+
+  res.json({
+    rows: rowsResult.rows,
+    total,
+    page: pageNumber,
+    pages: Math.ceil(total / pageSize)
+  });
 });
 
-app.get("/api/resources/:id", (req, res) => {
-  const row = db.prepare(`
-    SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name
-    FROM resources r JOIN collections c ON c.id = r.collection_id
-    LEFT JOIN collections parent ON parent.id = c.parent_id
-    LEFT JOIN collections root ON root.id = parent.parent_id
-    WHERE r.id = ?
-  `).get(req.params.id);
+app.get("/api/resources/:id", async (req, res) => {
+  const id = parsePositiveInt(req.params.id);
+  if (!id) return res.status(404).json({ error: "Resource not found" });
+
+  const result = await query(
+    `SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name
+     FROM resources r
+     JOIN collections c ON c.id = r.collection_id
+     LEFT JOIN collections parent ON parent.id = c.parent_id
+     LEFT JOIN collections root ON root.id = parent.parent_id
+     WHERE r.id = $1`,
+    [id]
+  );
+  const row = result.rows[0];
   if (!row) return res.status(404).json({ error: "Resource not found" });
   res.json(row);
 });
 
-app.post("/api/auth/login", (req, res) => {
-  const { email = "", password = "" } = req.body;
-  const user = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
-  if (!user || !verifyPassword(password, user.password_hash)) {
+app.post("/api/auth/login", async (req, res) => {
+  const { email = "", password = "" } = req.body || {};
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const result = await query("SELECT * FROM users WHERE LOWER(email) = $1", [normalizedEmail]);
+  const user = result.rows[0];
+  if (!user || !verifyPassword(String(password), user.password_hash)) {
     return res.status(401).json({ error: "Invalid email or password" });
   }
   if (!user.password_hash.startsWith("scrypt:")) {
-    db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), user.id);
+    await query("UPDATE users SET password_hash = $1 WHERE id = $2", [hashPassword(String(password)), user.id]);
   }
-  const token = crypto.randomBytes(24).toString("hex");
-  const session = { id: user.id, name: user.name, role: user.role, email: user.email, language: user.language || "en", expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
-  sessions.set(token, session);
-  res.json({ token, user: session });
+  const session = await createSession(user);
+  res.json(session);
 });
 
-function requireAdmin(req, res, next) {
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  const session = sessions.get(token);
-  if (session && session.expiresAt <= Date.now()) sessions.delete(token);
-  const activeSession = sessions.get(token);
-  if (!activeSession || activeSession.role !== "admin") return res.status(403).json({ error: "Administrator access required" });
-  req.user = activeSession;
-  next();
-}
-
-function requireSession(req, res, next) {
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  const session = sessions.get(token);
-  if (session && session.expiresAt <= Date.now()) sessions.delete(token);
-  const activeSession = sessions.get(token);
-  if (!activeSession) return res.status(401).json({ error: "Authentication required" });
-  activeSession.expiresAt = Date.now() + 8 * 60 * 60 * 1000;
-  req.user = activeSession;
-  next();
-}
-
-function canAssignCollection(collectionId, existingCollectionId = null) {
-  const collection = db.prepare(`
-    SELECT c.id, EXISTS(SELECT 1 FROM collections child WHERE child.parent_id = c.id) AS has_children
-    FROM collections c WHERE c.id = ?
-  `).get(collectionId);
-  return Boolean(collection && (!collection.has_children || collection.id === existingCollectionId));
-}
-
-app.post("/api/auth/logout", requireSession, (req, res) => {
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  sessions.delete(token);
+app.post("/api/auth/logout", requireSession, async (req, res) => {
+  await query("DELETE FROM sessions WHERE token_hash = $1", [req.sessionTokenHash]);
   res.json({ ok: true });
 });
 
@@ -328,199 +357,344 @@ app.get("/api/auth/me", requireSession, (req, res) => {
   res.json({ user: req.user });
 });
 
-app.post("/api/auth/register", (req, res) => {
-  const { name = "", email = "", password = "", language = "en" } = req.body;
-  if (name.trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
+app.post("/api/auth/register", async (req, res) => {
+  const { name = "", email = "", password = "", language = "en" } = req.body || {};
+  const trimmedName = String(name).trim();
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const selectedLanguage = ["en", "om", "am"].includes(language) ? language : "en";
+
+  if (trimmedName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || String(password).length < 8) {
     return res.status(400).json({ error: "Name, valid email, and an 8-character password are required" });
   }
+
   try {
-    const result = db.prepare("INSERT INTO users (name,email,password_hash,role,language) VALUES (?, ?, ?, 'student', ?)").run(
-      name.trim(), email.trim().toLowerCase(), hashPassword(password),
-      ["en","om","am"].includes(language) ? language : "en"
+    const result = await query(
+      `INSERT INTO users (name, email, password_hash, role, language)
+       VALUES ($1, $2, $3, 'student', $4)
+       RETURNING id, name, email, role, language`,
+      [trimmedName, normalizedEmail, hashPassword(String(password)), selectedLanguage]
     );
-    const token = crypto.randomBytes(24).toString("hex");
-    const session = { id: result.lastInsertRowid, name: name.trim(), role: "student", email: email.trim().toLowerCase(), language: ["en","om","am"].includes(language) ? language : "en", expiresAt: Date.now() + 8 * 60 * 60 * 1000 };
-    sessions.set(token, session);
-    res.status(201).json({ token, user: session });
+    const session = await createSession(result.rows[0]);
+    res.status(201).json(session);
   } catch (error) {
-    if (String(error).includes("UNIQUE")) return res.status(409).json({ error: "An account already exists with this email" });
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "An account already exists with this email" });
+    }
     throw error;
   }
 });
 
-app.put("/api/account/preferences", requireSession, (req, res) => {
-  const language = ["en","om","am"].includes(req.body.language) ? req.body.language : null;
+app.put("/api/account/preferences", requireSession, async (req, res) => {
+  const language = ["en", "om", "am"].includes(req.body?.language) ? req.body.language : null;
   if (!language) return res.status(400).json({ error: "No valid preference supplied" });
-  if (language) db.prepare("UPDATE users SET language = ? WHERE id = ?").run(language, req.user.id);
+  await query("UPDATE users SET language = $1 WHERE id = $2", [language, req.user.id]);
   req.user.language = language;
   res.json({ user: req.user });
 });
 
-app.post("/api/resources", requireAdmin, (req, res) => {
-  const fields = ["title","author","abstract","year","subject","department","type","language","collection_id","keywords","identifier","access_level"];
-  if (fields.some((field) => !req.body[field] && field !== "identifier")) return res.status(400).json({ error: "Missing required fields" });
-  if (!canAssignCollection(Number(req.body.collection_id))) return res.status(400).json({ error: "Collection must be an assignable leaf category" });
-  const result = db.prepare(`
-    INSERT INTO resources (title,author,abstract,year,subject,department,type,language,collection_id,keywords,identifier,access_level,created_at)
-    VALUES (@title,@author,@abstract,@year,@subject,@department,@type,@language,@collection_id,@keywords,@identifier,@access_level,datetime('now'))
-  `).run({ ...req.body, identifier: req.body.identifier || null });
-  res.status(201).json({ id: result.lastInsertRowid });
-});
-
-app.put("/api/resources/:id", requireAdmin, (req, res) => {
-  const current = db.prepare("SELECT collection_id FROM resources WHERE id = ?").get(req.params.id);
-  if (!current) return res.status(404).json({ error: "Resource not found" });
-  if (!canAssignCollection(Number(req.body.collection_id), current.collection_id)) {
+app.post("/api/resources", requireAdmin, async (req, res) => {
+  const fields = ["title", "author", "abstract", "year", "subject", "department", "type", "language", "collection_id", "keywords", "identifier", "access_level"];
+  if (fields.some((field) => !req.body?.[field] && field !== "identifier")) {
+    return res.status(400).json({ error: "Missing required fields" });
+  }
+  const collectionId = parsePositiveInt(req.body.collection_id);
+  if (!(await canAssignCollection(collectionId))) {
     return res.status(400).json({ error: "Collection must be an assignable leaf category" });
   }
-  const result = db.prepare(`
-    UPDATE resources SET title=@title, author=@author, abstract=@abstract, year=@year,
-    subject=@subject, department=@department, type=@type, language=@language,
-    collection_id=@collection_id, keywords=@keywords, identifier=@identifier, access_level=@access_level
-    WHERE id=@id
-  `).run({ ...req.body, id: Number(req.params.id), identifier: req.body.identifier || null });
-  if (!result.changes) return res.status(404).json({ error: "Resource not found" });
+  const result = await query(
+    `INSERT INTO resources
+      (title, author, abstract, year, subject, department, type, language, collection_id, keywords, identifier, access_level, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
+     RETURNING id`,
+    [
+      req.body.title,
+      req.body.author,
+      req.body.abstract,
+      Number(req.body.year),
+      req.body.subject,
+      req.body.department,
+      req.body.type,
+      req.body.language,
+      collectionId,
+      req.body.keywords,
+      req.body.identifier || null,
+      req.body.access_level
+    ]
+  );
+  res.status(201).json({ id: Number(result.rows[0].id) });
+});
+
+app.put("/api/resources/:id", requireAdmin, async (req, res) => {
+  const id = parsePositiveInt(req.params.id);
+  if (!id) return res.status(404).json({ error: "Resource not found" });
+
+  const currentRes = await query("SELECT collection_id FROM resources WHERE id = $1", [id]);
+  const current = currentRes.rows[0];
+  if (!current) return res.status(404).json({ error: "Resource not found" });
+
+  const collectionId = parsePositiveInt(req.body?.collection_id);
+  if (!(await canAssignCollection(collectionId, current.collection_id))) {
+    return res.status(400).json({ error: "Collection must be an assignable leaf category" });
+  }
+
+  const result = await query(
+    `UPDATE resources
+     SET title=$1, author=$2, abstract=$3, year=$4, subject=$5, department=$6,
+         type=$7, language=$8, collection_id=$9, keywords=$10, identifier=$11, access_level=$12
+     WHERE id=$13`,
+    [
+      req.body.title,
+      req.body.author,
+      req.body.abstract,
+      Number(req.body.year),
+      req.body.subject,
+      req.body.department,
+      req.body.type,
+      req.body.language,
+      collectionId,
+      req.body.keywords,
+      req.body.identifier || null,
+      req.body.access_level,
+      id
+    ]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: "Resource not found" });
   res.json({ ok: true });
 });
 
-app.delete("/api/resources/:id", requireAdmin, (req, res) => {
-  const result = db.prepare("DELETE FROM resources WHERE id = ?").run(req.params.id);
-  if (!result.changes) return res.status(404).json({ error: "Resource not found" });
+app.delete("/api/resources/:id", requireAdmin, async (req, res) => {
+  const id = parsePositiveInt(req.params.id);
+  if (!id) return res.status(404).json({ error: "Resource not found" });
+
+  const result = await query("DELETE FROM resources WHERE id = $1", [id]);
+  if (!result.rowCount) return res.status(404).json({ error: "Resource not found" });
   res.json({ ok: true });
 });
 
-app.post("/api/admin/users", requireAdmin, (req, res) => {
-  const { name = "", email = "", password = "", role = "student" } = req.body;
+app.post("/api/admin/users", requireAdmin, async (req, res) => {
+  const { name = "", email = "", password = "", role = "student" } = req.body || {};
+  const trimmedName = String(name).trim();
   const normalizedEmail = String(email).trim().toLowerCase();
-  if (String(name).trim().length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || password.length < 8) {
+
+  if (trimmedName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || String(password).length < 8) {
     return res.status(400).json({ error: "Name, valid email, and an 8-character password are required" });
   }
   if (!["student", "staff", "researcher"].includes(role)) {
     return res.status(400).json({ error: "Choose a supported non-administrator account type" });
   }
+
   try {
-    const result = db.prepare("INSERT INTO users (name,email,password_hash,role) VALUES (?, ?, ?, ?)").run(
-      String(name).trim(), normalizedEmail, hashPassword(password), role
+    const result = await query(
+      "INSERT INTO users (name, email, password_hash, role, language) VALUES ($1, $2, $3, $4, 'en') RETURNING id",
+      [trimmedName, normalizedEmail, hashPassword(String(password)), role]
     );
-    res.status(201).json({ id: result.lastInsertRowid });
+    res.status(201).json({ id: Number(result.rows[0].id) });
   } catch (error) {
-    if (String(error).includes("UNIQUE")) return res.status(409).json({ error: "An account already exists with this email" });
+    if (error.code === "23505") {
+      return res.status(409).json({ error: "An account already exists with this email" });
+    }
     throw error;
   }
 });
 
-app.get("/api/admin/users", requireAdmin, (req, res) => {
-  res.json(db.prepare("SELECT id,name,email,role FROM users ORDER BY name").all());
+app.get("/api/admin/users", requireAdmin, async (req, res) => {
+  const result = await query("SELECT id, name, email, role FROM users ORDER BY name");
+  res.json(result.rows);
 });
 
-app.get("/api/account/library", requireSession, (req, res) => {
-  const resourceQuery = (sourceTable, orderBy) => db.prepare(`
-    SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name,
-      saved.created_at AS saved_at, viewed.viewed_at AS viewed_at
-    FROM ${sourceTable} entry
-    JOIN resources r ON r.id = entry.resource_id
-    JOIN collections c ON c.id = r.collection_id
-    LEFT JOIN collections parent ON parent.id = c.parent_id
-    LEFT JOIN collections root ON root.id = parent.parent_id
-    LEFT JOIN bookmarks saved ON saved.user_id = entry.user_id AND saved.resource_id = r.id
-    LEFT JOIN recent_views viewed ON viewed.user_id = entry.user_id AND viewed.resource_id = r.id
-    WHERE entry.user_id = ?
-    ORDER BY ${orderBy}
-    LIMIT 12
-  `);
-  res.json({
-    bookmarks: resourceQuery("bookmarks", "entry.created_at DESC").all(req.user.id),
-    recently_viewed: resourceQuery("recent_views", "entry.viewed_at DESC").all(req.user.id)
-  });
+app.get("/api/account/library", requireSession, async (req, res) => {
+  const runListQuery = async (sourceTable, orderBy) => {
+    const result = await query(
+      `SELECT r.*, c.name AS collection_name, parent.name AS collection_parent_name, root.name AS collection_root_name,
+         saved.created_at AS saved_at, viewed.viewed_at AS viewed_at
+       FROM ${sourceTable} entry
+       JOIN resources r ON r.id = entry.resource_id
+       JOIN collections c ON c.id = r.collection_id
+       LEFT JOIN collections parent ON parent.id = c.parent_id
+       LEFT JOIN collections root ON root.id = parent.parent_id
+       LEFT JOIN bookmarks saved ON saved.user_id = entry.user_id AND saved.resource_id = r.id
+       LEFT JOIN recent_views viewed ON viewed.user_id = entry.user_id AND viewed.resource_id = r.id
+       WHERE entry.user_id = $1
+       ORDER BY ${orderBy}
+       LIMIT 12`,
+      [req.user.id]
+    );
+    return result.rows;
+  };
+
+  const [bookmarks, recently_viewed] = await Promise.all([
+    runListQuery("bookmarks", "entry.created_at DESC"),
+    runListQuery("recent_views", "entry.viewed_at DESC")
+  ]);
+
+  res.json({ bookmarks, recently_viewed });
 });
 
-app.put("/api/account/bookmarks/:resourceId", requireSession, (req, res) => {
-  const resource = db.prepare("SELECT id FROM resources WHERE id = ?").get(req.params.resourceId);
-  if (!resource) return res.status(404).json({ error: "Resource not found" });
-  db.prepare("INSERT OR IGNORE INTO bookmarks (user_id, resource_id) VALUES (?, ?)").run(req.user.id, resource.id);
+app.put("/api/account/bookmarks/:resourceId", requireSession, async (req, res) => {
+  const resourceId = parsePositiveInt(req.params.resourceId);
+  if (!resourceId) return res.status(404).json({ error: "Resource not found" });
+
+  const exists = await query("SELECT id FROM resources WHERE id = $1", [resourceId]);
+  if (!exists.rows[0]) return res.status(404).json({ error: "Resource not found" });
+
+  await query(
+    "INSERT INTO bookmarks (user_id, resource_id) VALUES ($1, $2) ON CONFLICT (user_id, resource_id) DO NOTHING",
+    [req.user.id, resourceId]
+  );
   res.status(204).end();
 });
 
-app.delete("/api/account/bookmarks/:resourceId", requireSession, (req, res) => {
-  db.prepare("DELETE FROM bookmarks WHERE user_id = ? AND resource_id = ?").run(req.user.id, req.params.resourceId);
+app.delete("/api/account/bookmarks/:resourceId", requireSession, async (req, res) => {
+  const resourceId = parsePositiveInt(req.params.resourceId);
+  if (!resourceId) return res.status(204).end();
+
+  await query("DELETE FROM bookmarks WHERE user_id = $1 AND resource_id = $2", [req.user.id, resourceId]);
   res.status(204).end();
 });
 
-app.post("/api/account/recent/:resourceId", requireSession, (req, res) => {
-  const resource = db.prepare("SELECT id FROM resources WHERE id = ?").get(req.params.resourceId);
-  if (!resource) return res.status(404).json({ error: "Resource not found" });
-  db.prepare(`
-    INSERT INTO recent_views (user_id, resource_id, viewed_at) VALUES (?, ?, datetime('now'))
-    ON CONFLICT(user_id, resource_id) DO UPDATE SET viewed_at = datetime('now')
-  `).run(req.user.id, resource.id);
-  db.prepare(`
-    DELETE FROM recent_views WHERE user_id = ? AND resource_id NOT IN (
-      SELECT resource_id FROM recent_views WHERE user_id = ? ORDER BY viewed_at DESC LIMIT 12
-    )
-  `).run(req.user.id, req.user.id);
+app.post("/api/account/recent/:resourceId", requireSession, async (req, res) => {
+  const resourceId = parsePositiveInt(req.params.resourceId);
+  if (!resourceId) return res.status(404).json({ error: "Resource not found" });
+
+  const exists = await query("SELECT id FROM resources WHERE id = $1", [resourceId]);
+  if (!exists.rows[0]) return res.status(404).json({ error: "Resource not found" });
+
+  await query(
+    `INSERT INTO recent_views (user_id, resource_id, viewed_at)
+     VALUES ($1, $2, NOW())
+     ON CONFLICT (user_id, resource_id) DO UPDATE SET viewed_at = NOW()`,
+    [req.user.id, resourceId]
+  );
+  await query(
+    `DELETE FROM recent_views
+     WHERE user_id = $1
+       AND resource_id NOT IN (
+         SELECT resource_id FROM recent_views
+         WHERE user_id = $1
+         ORDER BY viewed_at DESC
+         LIMIT 12
+       )`,
+    [req.user.id]
+  );
   res.status(204).end();
 });
 
-app.post("/api/admin/collections", requireAdmin, (req, res) => {
-  const name = String(req.body.name || "").trim();
-  const description = String(req.body.description || "").trim();
-  const parentId = req.body.parent_id ? Number(req.body.parent_id) : null;
+app.post("/api/admin/collections", requireAdmin, async (req, res) => {
+  const name = String(req.body?.name || "").trim();
+  const description = String(req.body?.description || "").trim();
+  const parentId = req.body?.parent_id ? parsePositiveInt(req.body.parent_id) : null;
+
   if (!name || !description) return res.status(400).json({ error: "Collection name and description are required" });
-  if (parentId && !db.prepare("SELECT id FROM collections WHERE id = ?").get(parentId)) {
+  if (req.body?.parent_id && !parentId) {
     return res.status(400).json({ error: "Choose an existing parent collection" });
   }
-  const result = db.prepare("INSERT INTO collections (name, description, parent_id) VALUES (?, ?, ?)").run(name, description, parentId);
-  res.status(201).json({ id: result.lastInsertRowid });
-});
-
-app.put("/api/admin/collections/:id", requireAdmin, (req, res) => {
-  const collectionId = Number(req.params.id);
-  const current = db.prepare("SELECT id, name FROM collections WHERE id = ?").get(collectionId);
-  if (!current) return res.status(404).json({ error: "Collection not found" });
-  if (current.name === ROOT_COLLECTION_NAME) return res.status(400).json({ error: "The library root collection cannot be edited" });
-
-  const name = String(req.body.name || "").trim();
-  const description = String(req.body.description || "").trim();
-  const parentId = req.body.parent_id ? Number(req.body.parent_id) : null;
-  if (!name || !description) return res.status(400).json({ error: "Collection name and description are required" });
   if (parentId) {
-    const invalidParent = db.prepare(`
-      WITH RECURSIVE descendants(id) AS (
-        SELECT id FROM collections WHERE id = ?
-        UNION ALL
-        SELECT child.id FROM collections child JOIN descendants d ON child.parent_id = d.id
-      )
-      SELECT id FROM collections WHERE id = ? AND id IN (SELECT id FROM descendants)
-    `).get(collectionId, parentId);
-    if (!db.prepare("SELECT id FROM collections WHERE id = ?").get(parentId)) {
-      return res.status(400).json({ error: "Choose an existing parent collection" });
-    }
-    if (invalidParent) return res.status(400).json({ error: "A collection cannot be placed inside its own branch" });
+    const parent = await query("SELECT id FROM collections WHERE id = $1", [parentId]);
+    if (!parent.rows[0]) return res.status(400).json({ error: "Choose an existing parent collection" });
   }
 
-  db.prepare("UPDATE collections SET name = ?, description = ?, parent_id = ? WHERE id = ?").run(name, description, parentId, collectionId);
+  const result = await query(
+    "INSERT INTO collections (name, description, parent_id) VALUES ($1, $2, $3) RETURNING id",
+    [name, description, parentId]
+  );
+  res.status(201).json({ id: Number(result.rows[0].id) });
+});
+
+app.put("/api/admin/collections/:id", requireAdmin, async (req, res) => {
+  const collectionId = parsePositiveInt(req.params.id);
+  if (!collectionId) return res.status(404).json({ error: "Collection not found" });
+
+  const currentRes = await query("SELECT id, name FROM collections WHERE id = $1", [collectionId]);
+  const current = currentRes.rows[0];
+  if (!current) return res.status(404).json({ error: "Collection not found" });
+  if (current.name === ROOT_COLLECTION_NAME) {
+    return res.status(400).json({ error: "The library root collection cannot be edited" });
+  }
+
+  const name = String(req.body?.name || "").trim();
+  const description = String(req.body?.description || "").trim();
+  const parentId = req.body?.parent_id ? parsePositiveInt(req.body.parent_id) : null;
+
+  if (!name || !description) return res.status(400).json({ error: "Collection name and description are required" });
+  if (req.body?.parent_id && !parentId) {
+    return res.status(400).json({ error: "Choose an existing parent collection" });
+  }
+  if (parentId) {
+    const parentExists = await query("SELECT id FROM collections WHERE id = $1", [parentId]);
+    if (!parentExists.rows[0]) return res.status(400).json({ error: "Choose an existing parent collection" });
+
+    const invalidParent = await query(
+      `WITH RECURSIVE descendants(id) AS (
+         SELECT id FROM collections WHERE id = $1
+         UNION ALL
+         SELECT child.id FROM collections child JOIN descendants d ON child.parent_id = d.id
+       )
+       SELECT id FROM collections WHERE id = $2 AND id IN (SELECT id FROM descendants)`,
+      [collectionId, parentId]
+    );
+    if (invalidParent.rows[0]) {
+      return res.status(400).json({ error: "A collection cannot be placed inside its own branch" });
+    }
+  }
+
+  await query(
+    "UPDATE collections SET name = $1, description = $2, parent_id = $3 WHERE id = $4",
+    [name, description, parentId, collectionId]
+  );
   res.json({ ok: true });
 });
 
-app.delete("/api/admin/collections/:id", requireAdmin, (req, res) => {
-  const collection = db.prepare(`
-    SELECT c.id, c.name,
-      EXISTS(SELECT 1 FROM collections child WHERE child.parent_id = c.id) AS has_children,
-      EXISTS(SELECT 1 FROM resources r WHERE r.collection_id = c.id) AS has_resources
-    FROM collections c WHERE c.id = ?
-  `).get(req.params.id);
+app.delete("/api/admin/collections/:id", requireAdmin, async (req, res) => {
+  const collectionId = parsePositiveInt(req.params.id);
+  if (!collectionId) return res.status(404).json({ error: "Collection not found" });
+
+  const result = await query(
+    `SELECT c.id, c.name,
+       EXISTS(SELECT 1 FROM collections child WHERE child.parent_id = c.id) AS has_children,
+       EXISTS(SELECT 1 FROM resources r WHERE r.collection_id = c.id) AS has_resources
+     FROM collections c
+     WHERE c.id = $1`,
+    [collectionId]
+  );
+  const collection = result.rows[0];
   if (!collection) return res.status(404).json({ error: "Collection not found" });
-  if (collection.name === ROOT_COLLECTION_NAME) return res.status(400).json({ error: "The library root collection cannot be deleted" });
+  if (collection.name === ROOT_COLLECTION_NAME) {
+    return res.status(400).json({ error: "The library root collection cannot be deleted" });
+  }
   if (collection.has_children || collection.has_resources) {
     return res.status(409).json({ error: "A collection must have no children or resources before deletion" });
   }
-  db.prepare("DELETE FROM collections WHERE id = ?").run(collection.id);
+  await query("DELETE FROM collections WHERE id = $1", [collection.id]);
   res.status(204).end();
 });
 
 app.use((req, res) => {
+  if (req.path.startsWith("/api/")) {
+    return res.status(404).json({ error: "API endpoint not found" });
+  }
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
-const port = process.env.PORT || 3000;
-app.listen(port, () => console.log(`Haramaya University Digital Library running at http://localhost:${port}`));
+app.use((error, req, res, next) => {
+  console.error("Unhandled server error:", error.code || error.message);
+  if (res.headersSent) return next(error);
+  res.status(500).json({ error: "Internal server error" });
+});
+
+if (require.main === module) {
+  const port = process.env.PORT || 3000;
+  const server = app.listen(port, () => {
+    console.log(`Haramaya University Digital Library running at http://localhost:${port}`);
+  });
+
+  const shutdown = () => {
+    server.close(async () => {
+      await closePool();
+      process.exit(0);
+    });
+  };
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+}
+
+module.exports = app;
