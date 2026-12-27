@@ -752,7 +752,7 @@ function openUserForm() {
   modalContent.innerHTML = `<h2 id="modal-title">${t("admin.createUser")}</h2><form class="auth-form" id="user-form">
     <label>${t("auth.name")}<input name="name" minlength="2" required></label>
     <label>${t("auth.email")}<input name="email" type="email" required></label>
-    <label>${t("auth.password")}${passwordFieldHtml('name="password" minlength="8" required')}</label>
+    <div class="password-field-group"><label for="user-account-password">${t("auth.password")}</label>${passwordFieldHtml('id="user-account-password" name="password" minlength="8" required')}</div>
     <label>${t("account.role")}<select name="role"><option value="student">${t("account.role.student")}</option><option value="staff">${t("account.role.staff")}</option><option value="researcher">${t("account.role.researcher")}</option></select></label>
     <button class="primary-button" type="submit">${t("admin.createUser")}</button>
   </form>`;
@@ -806,7 +806,7 @@ function openResourceForm(collections,resource=null) {
 function loginFormHtml() {
   return `<h2 id="modal-title">${t("auth.login")}</h2><form class="auth-form" id="login-form">
     <label>${t("auth.email")}<input name="email" type="email" autocomplete="username" required></label>
-    <label>${t("auth.password")}${passwordFieldHtml('name="password" autocomplete="current-password" required')}</label>
+    <div class="password-field-group"><label for="login-password">${t("auth.password")}</label>${passwordFieldHtml('id="login-password" name="password" autocomplete="current-password" required')}</div>
     <button class="primary-button" type="submit">${t("auth.login")}</button>
     <button class="secondary-button" type="button" id="open-register">${t("auth.register")}</button>
     <p class="muted">${t("auth.demo")}</p>
@@ -817,7 +817,7 @@ function registerFormHtml() {
   return `<h2 id="modal-title">${t("auth.register")}</h2><form class="auth-form" id="register-form">
     <label>${t("auth.name")}<input name="name" minlength="2" required></label>
     <label>${t("auth.email")}<input name="email" type="email" required></label>
-    <label>${t("auth.password")}${passwordFieldHtml('name="password" minlength="8" required')}</label>
+    <div class="password-field-group"><label for="register-password">${t("auth.password")}</label>${passwordFieldHtml('id="register-password" name="password" minlength="8" required')}</div>
     <button class="primary-button" type="submit">${t("auth.register")}</button>
   </form>`;
 }
