@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/((?!api/|assets/|js/|docs/|styles\\.css|app\\.js|favicon\\.svg).*)", "destination": "/index.html" }
+  ]
+}
