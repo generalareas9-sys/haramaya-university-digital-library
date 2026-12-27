@@ -22,7 +22,7 @@ FEATURE IMPLEMENTATION AND VERIFICATION REPORT
 - No document file upload or real document download is implemented.
 
 4. Localization
-- English, Afaan Oromo, and Amharic each contain 364 unique, non-empty keys (structural coverage; language quality remains unverified).
+- English, Afaan Oromo, and Amharic each contain 366 unique, non-empty keys (structural coverage; language quality remains unverified).
 - npm test checks dictionary parity, duplicate declarations, literal frontend translation references, and language-controller state.
 - Browser checks covered Home, Browse, About, Help, Resource Details, and the administrator dashboard in all three interface languages.
 - Dictionary completeness is not a substitute for fluent native-speaker review or exhaustive review of every UI state.
@@ -75,7 +75,8 @@ Fluent Afaan Oromo and Amharic proofreading is pending; consult public/docs/TRAN
 - Resource `created_at` is migrated for existing databases and recorded for new resource creation so “recently added” is ordered by actual record creation time rather than publication year.
 - Administrators get a separate management dashboard with resource CRUD, collection create/edit/delete (deletion requires an empty leaf), user directory and provisioning of student/staff/researcher accounts. The library root cannot be edited or deleted; category cycles and missing parents are rejected.
 - Administrator and personal-library APIs enforce server-side roles/ownership. Account refresh calls `/api/auth/me`; invalid sessions fall back to guest. Logout invokes server-side invalidation, then returns to the guest homepage while retaining the language preference.
-- Added translated interface labels/messages in en/om/am. Each dictionary has 364/364 non-empty keys. Key parity does not verify translation fluency; native-speaker review remains pending.
+- Added translated interface labels/messages in en/om/am. Each dictionary has 366/366 non-empty keys. Key parity does not verify translation fluency; native-speaker review remains pending.
+- Restored the existing homepage and collection banner imagery. Added accessible show/hide password controls to sign-in, registration, and administrator account creation forms, with localized labels in all three languages.
 - `test/account-experience.test.js` verifies private data ownership, idempotent bookmarking, missing-resource handling, view recording, no privilege escalation for students/staff, admin account provisioning, collection-cycle rejection, non-empty collection deletion protection, latest-added ordering, and logout invalidation.
 - Browser verification on a disposable preview database confirmed guest calls to action, student and lecturer portals, bookmark/recent-view persistence across refresh, a lecturer's denied `/admin` route, an administrator dashboard, administrator-provisioned lecturer role, and Amharic/Afaan Oromo switching and refresh on authenticated pages. Mobile viewport at 375px was checked for no horizontal overflow and working navigation.
 - Guest, signed-in student, and administrator screenshots were captured in the current chat from that disposable preview. The screenshot database and administrator credentials were temporary and not added to the project.
